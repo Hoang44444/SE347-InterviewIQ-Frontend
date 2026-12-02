@@ -31,7 +31,7 @@ Do not call Axios directly from pages or components. Route every request through
 
 ## Application Startup and Routing
 
-`src/main.tsx` mounts the application and loads global CSS. `App.tsx` composes providers in this order: `ToastProvider → AuthProvider → BrowserRouter`. `AppRoutes.tsx` separates routes into three groups:
+`src/main.tsx` mounts the application and loads global CSS. `App.tsx` composes providers in this order: `ToastProvider → AuthProvider → RouterProvider`. The router is a data router (so the interview room can use `useBlocker`) with a single catch-all route that renders `AppRoutes`. Tests that render the room use `TestRouter` from `src/test/`. `AppRoutes.tsx` separates routes into three groups:
 
 - Public routes use `MainLayout`.
 - Login and registration routes use `AuthLayout`.
@@ -79,11 +79,25 @@ timestamps. Room details must include the CV public ID associated with the sessi
 Missing CV metadata produces an error instead of falsely showing a saved summary.
 The demo implements the same service method locally without a server request.
 
-Room loading still uses `/interviews/:id` and `/interviews/:id/questions`; backend
-read API alignment remains a separate dependency. The first of those URLs now belongs
-to the interview-history module and returns a different shape (see _Interview
-History_ below), and the second has no backend endpoint. Live server persistence has not
-been validated by the demo or mocked browser checks.
+The room loads its title and CV from `GET /interviews/:id` and its questions from
+`GET /interview-session/:id/questions`.
+
+### Resuming and leaving
+
+The same detail response lists saved answers, so entering an in-progress session
+again restores them: the room opens at the first unanswered question, and answers
+without a video count as unanswered. The server cannot supply per-question answer
+durations, so restored answers show none. Drafts and unsubmitted recordings are not
+restored.
+
+The session clock start is remembered in `localStorage`
+(`interviewiq:room_clock:<sessionId>`) and removed after submission, so a reload
+keeps counting, including the time away. Without it (another browser) a session with
+saved answers counts from the server `startedAt`; one without starts from zero. The
+demo room has no `startedAt` and remembers nothing.
+
+While there is unsubmitted work, `beforeunload` covers reload and tab close, and
+`LeaveRoomGuard` asks before an in-app route change, including the Back button.
 
 `useAnswerSubmission` requests signed parameters from
 `POST /interview-session/:id/questions/:questionId/answer/signed-params`, uploads
@@ -153,14 +167,34 @@ one (`onDelete: SetNull`) and says so. A 404 covers both "does not exist" and
 without guessing which, and an id that is not a UUID reaches that screen without a
 request.
 
-The detail response reserves `score`, `summary` and `questions`, which the backend
-always returns as `null`/`[]` today. Until the scoring module fills them, the detail
-page reads `GET /api/scoring/sessions/:id/result` through `useSessionResult`, and
-only for a `COMPLETED` session whose `detail.score` is still null. That endpoint
-answers 400/403/404 when there is simply no result yet, so those statuses produce a
-status-specific notice rather than an error banner. For a session that is not yet
-completed, the retry control reloads the detail instead: what the viewer is waiting
-for is the status changing, not a result that cannot exist.
+The detail response includes `score`, `summary`, and `questions` for completed sessions, while omitting `emotionTimeline`, `scoringModel`, and `promptVersion`. For any `COMPLETED` session, the detail page reads `GET /api/scoring/sessions/:id/result` through `useSessionResult` so `ScoringResultView` has the full breakdown, model metadata, and emotion timeline. That endpoint answers 400/403/404 when there is simply no result yet, so those statuses produce a status-specific notice rather than an error banner. For a session that is not yet completed, the retry control reloads the detail instead: what the viewer is waiting for is the status changing, not a result that cannot exist.
+
+`HistoryQuestionPanel` renders the question list below the score card: one native
+`<details>` per question (the first one open) with its domain/difficulty badges,
+the verified answer duration, the saved video and the transcript. Native
+`<details>` keeps keyboard access, screen readers and browser find-in-page working
+without any accordion state of its own.
+
+`useHistoryQuestions` resolves that list from two sources. `detail.questions` wins
+because it is the only one that carries answers — the backend returns
+`{id, orderIndex, content, domain, difficulty, answer: {videoUrl, durationSeconds,
+transcript}}` per question. `InterviewHistoryQuestion` is only a paper contract,
+so `parseHistoryQuestions` (`src/utils/historyQuestions.ts`) re-checks that shape
+at runtime and is the single adapter for it, which makes a change in the backend
+shape a change in one file. It reads a nested `answer`, the first element of `answers`, or answer
+fields placed directly on the question, accepts both camelCase and snake_case
+names, drops entries with no question content, falls back to array position when
+`publicId`/`orderIndex` are missing, sorts by `orderIndex`, and degrades every
+missing field to `null` instead of throwing. An empty transcript is a real
+transcript, because the answer PUT allows one; a missing video keeps the transcript
+visible rather than hiding the whole answer.
+
+Should `detail.questions` ever come back empty, the hook falls back to
+`GET /interview-session/:id/questions`, which has question content but no answers.
+The panel then shows the questions and says the recordings could not be read,
+instead of claiming the viewer left them blank. As with the result endpoint,
+400/403/404 mean "no question set to show" and produce a short line rather than an
+error banner with a retry button.
 
 ## Interview Question Generation
 
@@ -216,7 +250,8 @@ unmount, and the panel is removed from production builds.
   Unsubmitted recordings exist only in room memory; successfully submitted videos
   are stored by Cloudinary and linked by the backend answer response. Reloading
   or leaving destroys local recordings. The tab-close warning covers unfinished
-  sessions and unsaved text/video; it is removed after successful submission.
+  sessions and unsaved text/video; it is removed after successful submission, and
+  in-app route changes ask first (see _Resuming and leaving_).
 - Each Blob has an object URL, revoked when replaced or when the room unmounts.
   Cleanup removes recorder/track listeners, settles pending stop promises,
   invalidates permission requests, and stops tracks safely under StrictMode.
@@ -254,11 +289,11 @@ data and never sends video to Cloudinary/backend; authenticated interview routes
 
 `GET /api/scoring/stream` delivers real-time `job-update` (`answer-scored` / `answer-failed`) and `ping` heartbeat events over Server-Sent Events. The client uses `fetch` + `ReadableStream` (`src/services/scoringStreamService.ts`) parsed by the pure `createSseParser` (`src/utils/sseParser.ts`) instead of the native `EventSource` API, because `EventSource` cannot attach the `Authorization: Bearer` header required by the backend guard.
 
-- **Auth & 401 refresh**: On `401`, `openScoringStream` calls the shared `refreshAccessToken()` exported from `apiClient.ts` once (never calling `/auth/refresh` directly so single-flight refresh and Web Locks stay intact). A fresh token triggers an immediate reconnect; `null` stops the stream cleanly. `403` and other `4xx` responses also stop without reconnecting.
-- **Reconnect & missed-event recovery**: On network failures, `5xx`, or unexpected stream closure while not aborted, `openScoringStream` reconnects with exponential backoff (`1s → 2s → 4s → 8s → 15s`, `SCORING_STREAM_BACKOFF_MS`) and resets the backoff once opened. Because SSE is in-memory and does not replay events emitted while disconnected, `HistoryDetailPage` passes `reload` to `onConnected` so every successful open or reconnect re-syncs the session status once.
+- **Auth & 401 refresh**: On `401`, `openScoringStream` first checks whether another request or tab already rotated the access token in storage and reconnects immediately if so; otherwise it calls the shared `refreshAccessToken()` exported from `apiClient.ts` once (never calling `/auth/refresh` directly so single-flight refresh and Web Locks stay intact). A fresh token triggers an immediate reconnect; `null` calls `endSession()` so `AuthProvider` signs the user out cleanly and stops the stream. `403` and other `4xx` responses stop without reconnecting.
+- **Reconnect & missed-event recovery**: On network failures, `5xx`, or unexpected stream closure while not aborted, `openScoringStream` reconnects with exponential backoff (`1s → 2s → 4s → 8s → 15s`, `SCORING_STREAM_BACKOFF_MS`) and resets the backoff once opened. Because SSE is in-memory and does not replay events emitted while disconnected, `HistoryDetailPage` passes `reload` to `onReconnected` so every reconnect re-syncs the session status without double-fetching on initial page load.
 - **React lifecycle**: `useScoringStream` opens only when `enabled` (`SUBMITTED` or `SCORING`) and `sessionId` are set, filters events to `event.payload.sessionId === sessionId`, stores callbacks in refs so callback updates never reopen the stream, and aborts both the fetch and any pending backoff timer on unmount.
-- **Result view (`src/components/scoring/`)**: `HistoryResultPanel` delegates completed results to `ScoringResultView`, which composes `ScoreValue` (overall score), `ScoreBreakdownChart` (3-pillar SVG radar + horizontal bars), `FeedbackList` (strengths/improvements with `FeedbackCategory` badges and model/version metadata), and `EmotionTimeline` (per-question stacked bars with legend, screen-reader breakdown, empty state, and non-evaluative disclaimer).
-- **Emotion color mapping**: To keep `src/styles/tokens.css` unchanged, the 7 emotion labels map onto existing semantic tokens: `neutral` → `bg-border-strong`, `happy` → `bg-success-600`, `surprised` → `bg-info-600`, `sad` → `bg-brand-300`, `fearful` → `bg-warning-600`, `angry` → `bg-danger-600`, `disgusted` → `bg-brand-800`.
+- **Result view (`src/components/scoring/`)**: `HistoryResultPanel` delegates completed results to `ScoringResultView`, which composes `ScoreValue` (overall score), `ScoreBreakdownChart` (3-pillar SVG radar + horizontal bars), `FeedbackList` (strengths/improvements with `FeedbackCategory` badges and model/version metadata), and `EmotionTimeline` (per-question stacked bars with exact proportional widths, legend, screen-reader breakdown, empty state, and non-evaluative disclaimer). In `InterviewRoomPage`, the "Xem kết quả chi tiết" link is shown only for valid session UUIDs (`isSessionId(id)`), omitting it on the `/dev/interview-room` demo route.
+- **Emotion color mapping**: To keep `src/styles/tokens.css` unchanged, the 8 emotion labels (MediaPipe `positive`/`neutral`/`surprised` plus legacy face-api labels) map onto existing semantic tokens: `positive` → `bg-success-600`, `neutral` → `bg-border-strong`, `happy` → `bg-success-700`, `surprised` → `bg-info-600`, `sad` → `bg-brand-300`, `fearful` → `bg-warning-600`, `angry` → `bg-danger-600`, `disgusted` → `bg-brand-800`.
 
 ## Adding a Feature
 
