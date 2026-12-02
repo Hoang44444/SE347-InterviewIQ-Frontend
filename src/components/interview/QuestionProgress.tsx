@@ -43,9 +43,6 @@ export function QuestionProgress({
           )
         })}
       </ol>
-      <p aria-hidden className="text-sm text-content-muted tabular-nums">
-        Câu {currentIndex + 1}/{questions.length}
-      </p>
     </div>
   )
 }

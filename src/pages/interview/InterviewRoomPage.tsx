@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { AiMascot, type AiMascotMood } from '@/components/brand/AiMascot'
@@ -40,6 +40,7 @@ import type {
   InterviewRoomService,
   Question,
 } from '@/types/interview'
+import { cn } from '@/utils/cn'
 import { formatDuration } from '@/utils/format'
 
 /* Lưu ý ở phòng chờ: không phải các bước tuần tự nên dùng dấu tích, không đánh số. */
@@ -47,10 +48,29 @@ const LOBBY_NOTES = [
   'Mỗi câu ghi một video. Nộp xong câu này mới mở câu tiếp theo.',
   'Đồng hồ chỉ bắt đầu chạy khi bạn bấm Bắt đầu phỏng vấn.',
   'Bản ghi chưa nộp sẽ mất nếu tải lại hoặc rời trang.',
+]
+
+/* Phần dài về dữ liệu và giám sát: gấp lại cho phòng chờ gọn, người dùng mở ra đọc khi cần. */
+const PRIVACY_NOTES = [
   'Khi đang ghi, trình duyệt chép lời bạn nói vào ô trả lời. Một số trình duyệt như Chrome gửi âm thanh tới máy chủ của hãng để làm việc này.',
   'Trong lúc phỏng vấn, hệ thống ghi nhận rời tab, thoát toàn màn hình và phân tích hình camera ngay trên máy bạn (không có mặt, nhiều người, nhìn đi chỗ khác) để người xem xét. Hình không bị gửi đi để phân tích; chỉ loại và thời điểm cảnh báo được lưu vào lịch sử của bạn.',
   'Máy bạn cũng tính một bản tóm tắt nét mặt cho mỗi câu (tỉ lệ thời gian tích cực, bình thản, ngạc nhiên và mức nhìn đi chỗ khác) gửi kèm câu trả lời để hỗ trợ chấm điểm sự tự tin. Chỉ có các con số, không có hình ảnh; đây chỉ là tín hiệu tham khảo.',
 ]
+
+function LobbyNote({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      <svg
+        aria-hidden
+        viewBox="0 0 20 20"
+        className="mt-0.5 size-4 shrink-0 fill-none stroke-brand-600 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
+      >
+        <path d="M4 10.5l4 4 8-9" />
+      </svg>
+      {children}
+    </li>
+  )
+}
 
 export function InterviewRoomPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -587,7 +607,7 @@ export function InterviewRoom({
               <p
                 role="timer"
                 aria-label="Tổng thời gian"
-                className="text-lg font-semibold text-content tabular-nums"
+                className="rounded-full bg-surface px-3 py-1 text-lg font-semibold text-content tabular-nums ring-1 ring-border"
               >
                 {formatDuration(elapsed.sessionSeconds)}
               </p>
@@ -609,17 +629,23 @@ export function InterviewRoom({
       )}
 
       {/*
-       * Phòng chờ và phòng phỏng vấn dùng chung một lưới: camera luôn ở cột trái
-       * và không bị gắn lại khi bắt đầu hay chuyển câu, chỉ cột phải đổi nội dung.
+       * Phòng chờ và phòng phỏng vấn dùng chung một lưới: khung camera không bị gắn lại
+       * khi bắt đầu hay chuyển câu, chỉ đổi chỗ bằng class.
+       *  - Phòng chờ: camera bên trái, thẻ phòng chờ bên phải.
+       *  - Phòng phỏng vấn: câu hỏi chiếm cả hàng trên, dưới là camera (trái) và
+       *    ghi chú + giám sát (phải). Đọc câu hỏi, ghi hình, rồi mới tới ghi chú.
        * Trên điện thoại thứ tự đọc là: câu hỏi (hoặc phòng chờ), camera, ghi chú.
        */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div
           ref={sideRef}
           tabIndex={-1}
-          // key đổi khi bắt đầu để cột phải hiện lên lại, báo rằng nội dung đã đổi.
+          // key đổi khi bắt đầu để khối này hiện lên lại, báo rằng nội dung đã đổi.
           key={isStarted ? 'room' : 'lobby'}
-          className="animate-rise-in outline-none lg:col-start-2 lg:row-start-1"
+          className={cn(
+            'animate-rise-in outline-none',
+            isStarted ? 'lg:col-span-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1',
+          )}
         >
           {isStarted ? (
             <QuestionPanel
@@ -647,18 +673,27 @@ export function InterviewRoom({
 
                 <ul className="flex flex-col gap-3 text-sm text-content-muted">
                   {LOBBY_NOTES.map((note) => (
-                    <li key={note} className="flex gap-2">
-                      <svg
-                        aria-hidden
-                        viewBox="0 0 20 20"
-                        className="mt-0.5 size-4 shrink-0 fill-none stroke-brand-600 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
-                      >
-                        <path d="M4 10.5l4 4 8-9" />
-                      </svg>
-                      {note}
-                    </li>
+                    <LobbyNote key={note}>{note}</LobbyNote>
                   ))}
                 </ul>
+
+                <details className="group rounded-control border border-border bg-surface-muted px-4 py-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control text-sm font-medium text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+                    Dữ liệu và giám sát trong buổi phỏng vấn
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 20 20"
+                      className="size-4 shrink-0 fill-none stroke-current transition-transform duration-200 group-open:rotate-180 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
+                    >
+                      <path d="M5 8l5 5 5-5" />
+                    </svg>
+                  </summary>
+                  <ul className="mt-3 flex animate-menu-in flex-col gap-3 text-sm text-content-muted">
+                    {PRIVACY_NOTES.map((note) => (
+                      <LobbyNote key={note}>{note}</LobbyNote>
+                    ))}
+                  </ul>
+                </details>
 
                 <div>
                   <Button size="lg" fullWidth onClick={handleStart} disabled={!isReady}>
@@ -681,26 +716,7 @@ export function InterviewRoom({
           questionId={currentQuestion.id}
           questionNumber={currentIndex + 1}
           disabled={isBusy || isAnswered || answerSubmission.blocked}
-          className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"
-          statusSlot={
-            isStarted && !isFinished ? (
-              <Stack gap="sm">
-                {!isAnswered && (
-                  <SpeechFeedback
-                    status={transcription.status}
-                    error={transcription.error}
-                    pace={transcription.pace}
-                    wpm={transcription.wpm}
-                  />
-                )}
-                <IntegrityStatus
-                  activeTypes={integrity.activeTypes}
-                  violationCount={violationCount}
-                  detectorState={integrity.detectorState}
-                />
-              </Stack>
-            ) : undefined
-          }
+          className={cn('min-w-0 lg:col-start-1', isStarted ? 'lg:row-start-2' : 'lg:row-start-1')}
           actions={
             isStarted ? (
               <Button
@@ -717,37 +733,59 @@ export function InterviewRoom({
         />
 
         {isStarted && (
-          <Card padding="lg" className="animate-rise-in stagger-1 lg:col-start-2 lg:row-start-2">
-            <Textarea
-              label="Ghi chú câu trả lời"
-              maxLength={50000}
-              hint={
-                transcription.isListening
-                  ? 'Đang chép lời bạn nói. Dừng ghi để sửa nội dung. Ctrl + Enter để nộp.'
-                  : 'Không bắt buộc. Nội dung này gửi kèm video và dùng để chấm điểm. Ctrl + Enter để nộp.'
-              }
-              readOnly={transcription.isListening}
-              value={currentDraft}
-              onChange={(event) => handleDraftChange(event.target.value)}
-              onKeyDown={handleTextareaKeyDown}
-              disabled={isBusy || isAnswered || answerSubmission.blocked}
-              placeholder="Bối cảnh, nhiệm vụ, hành động, kết quả"
-              className="min-h-32"
-            />
-            {saveStatus && (
-              <p role="status" className="mt-3 text-sm text-content-muted">
-                {saveStatus}
+          <div className="animate-rise-in stagger-1 flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
+            <Card padding="lg">
+              <Textarea
+                label="Ghi chú câu trả lời"
+                maxLength={50000}
+                hint={
+                  transcription.isListening
+                    ? 'Đang chép lời bạn nói. Dừng ghi để sửa nội dung. Ctrl + Enter để nộp.'
+                    : 'Không bắt buộc. Nội dung này gửi kèm video và dùng để chấm điểm. Ctrl + Enter để nộp.'
+                }
+                readOnly={transcription.isListening}
+                value={currentDraft}
+                onChange={(event) => handleDraftChange(event.target.value)}
+                onKeyDown={handleTextareaKeyDown}
+                disabled={isBusy || isAnswered || answerSubmission.blocked}
+                placeholder="Bối cảnh, nhiệm vụ, hành động, kết quả"
+                className="min-h-40"
+              />
+              {saveStatus && (
+                <p role="status" className="mt-3 text-sm text-content-muted">
+                  {saveStatus}
+                </p>
+              )}
+              {answerSubmission.error && (
+                <p role="alert" className="mt-3 text-sm text-danger-700">
+                  {answerSubmission.error}
+                </p>
+              )}
+              <p className="mt-3 text-right text-xs text-content-subtle tabular-nums">
+                {currentDraft.length}/50.000 ký tự
               </p>
+            </Card>
+
+            {!isFinished && (
+              <Card padding="md">
+                <Stack gap="sm">
+                  {!isAnswered && (
+                    <SpeechFeedback
+                      status={transcription.status}
+                      error={transcription.error}
+                      pace={transcription.pace}
+                      wpm={transcription.wpm}
+                    />
+                  )}
+                  <IntegrityStatus
+                    activeTypes={integrity.activeTypes}
+                    violationCount={violationCount}
+                    detectorState={integrity.detectorState}
+                  />
+                </Stack>
+              </Card>
             )}
-            {answerSubmission.error && (
-              <p role="alert" className="mt-3 text-sm text-danger-700">
-                {answerSubmission.error}
-              </p>
-            )}
-            <p className="mt-3 text-xs text-content-subtle tabular-nums">
-              {currentDraft.length}/50.000 ký tự
-            </p>
-          </Card>
+          </div>
         )}
       </div>
 
