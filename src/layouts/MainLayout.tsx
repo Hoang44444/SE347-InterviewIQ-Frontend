@@ -68,6 +68,7 @@ export function MainLayout() {
               {/* Bấm vào ảnh hoặc tên để vào trang hồ sơ, như thói quen ở các app khác. */}
               <Link
                 to={ROUTES.profile}
+                title={user?.fullName ?? user?.email}
                 className="flex items-center gap-2 rounded-control px-1 py-1 transition hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
               >
                 <Avatar
@@ -75,11 +76,14 @@ export function MainLayout() {
                   name={user?.fullName ?? user?.email ?? ''}
                   size="sm"
                 />
-                <span className="hidden text-sm text-content-muted sm:inline">
-                  {user?.fullName ?? user?.email}
-                </span>
+                <span className="sr-only">{user?.fullName ?? user?.email}</span>
               </Link>
-              <Button variant="secondary" size="sm" onClick={() => setIsLogoutOpen(true)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="whitespace-nowrap"
+                onClick={() => setIsLogoutOpen(true)}
+              >
                 Đăng xuất
               </Button>
             </>
