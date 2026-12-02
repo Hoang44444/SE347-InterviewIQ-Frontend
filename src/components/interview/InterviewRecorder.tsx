@@ -22,8 +22,6 @@ interface InterviewRecorderProps {
   disabled?: boolean
   /** Nút hành động chính đặt cùng hàng với nút ghi (Nộp câu trả lời). */
   actions?: ReactNode
-  /** Khu vực dưới khung camera, ví dụ trạng thái giám sát. */
-  statusSlot?: ReactNode
   className?: string
 }
 
@@ -44,7 +42,6 @@ export function InterviewRecorder({
   questionNumber = 1,
   disabled = false,
   actions,
-  statusSlot,
   className,
 }: InterviewRecorderProps) {
   const [isRetakeOpen, setIsRetakeOpen] = useState(false)
@@ -99,8 +96,16 @@ export function InterviewRecorder({
           : 'Bật lại camera và micro để ghi câu trả lời. Video là bắt buộc khi nộp.'
 
   return (
-    <section aria-label="Camera và bản ghi" className={cn('flex flex-col gap-4', className)}>
+    <section
+      aria-label="Camera và bản ghi"
+      className={cn(
+        'flex flex-col gap-4 rounded-panel border border-border bg-surface p-(--space-md) shadow-card',
+        className,
+      )}
+    >
       <CameraPreview
+        // Màn rộng: khung hình thấp hơn khoảng trống còn lại để cả phòng vừa một màn hình.
+        className="lg:mx-auto lg:w-full lg:max-w-[max(24rem,calc((100dvh-var(--room-chrome))*16/9))]"
         stream={stream}
         isRecording={isRecording}
         placeholder={
@@ -127,8 +132,6 @@ export function InterviewRecorder({
         {stream && <MicLevelMeter stream={stream} className="absolute bottom-3 left-3" />}
       </CameraPreview>
 
-      {statusSlot}
-
       {isRequesting && (
         <p className="text-sm text-content-muted">
           Cho phép cả camera và micro trong hộp quyền của trình duyệt.
@@ -143,72 +146,76 @@ export function InterviewRecorder({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
-          {stream ? (
-            <>
-              {!isLobby &&
-                (isRecording || status === 'stopping' ? (
-                  <Button
-                    size="lg"
-                    variant="danger"
-                    onClick={() => void stopRecording()}
-                    disabled={isBusy}
-                    isLoading={status === 'stopping'}
-                  >
-                    {status === 'stopping' ? 'Đang chốt bản ghi' : 'Dừng ghi'}
-                  </Button>
-                ) : (
-                  <Button
-                    size="lg"
-                    variant={recording ? 'secondary' : 'primary'}
-                    onClick={handleStart}
-                    disabled={isBusy || status !== 'ready'}
-                  >
-                    {recording ? 'Ghi lại' : 'Bắt đầu ghi'}
-                  </Button>
-                ))}
+      {/*
+       * Một thanh điều khiển duy nhất: ghi/dừng ở trái, nộp câu trả lời ở phải.
+       * Trên điện thoại xếp dọc theo đúng thứ tự thao tác: ghi, nộp, rồi mới tới tắt thiết bị.
+       */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        {stream ? (
+          <>
+            {!isLobby &&
+              (isRecording || status === 'stopping' ? (
+                <Button
+                  size="lg"
+                  variant="danger"
+                  onClick={() => void stopRecording()}
+                  disabled={isBusy}
+                  isLoading={status === 'stopping'}
+                >
+                  {status === 'stopping' ? 'Đang chốt bản ghi' : 'Dừng ghi'}
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  variant={recording ? 'secondary' : 'primary'}
+                  onClick={handleStart}
+                  disabled={isBusy || status !== 'ready'}
+                >
+                  {recording ? 'Ghi lại' : 'Bắt đầu ghi'}
+                </Button>
+              ))}
+            {actions && <div className="flex flex-col sm:order-last sm:ml-auto">{actions}</div>}
+            <Button
+              size={isLobby ? 'md' : 'lg'}
+              variant="ghost"
+              onClick={() => void disableDevices()}
+              disabled={isBusy}
+              className={cn(!isLobby && 'sm:px-4')}
+            >
+              Tắt camera và micro
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              size={isLobby ? 'md' : 'lg'}
+              variant={isLobby ? 'primary' : 'secondary'}
+              onClick={() => void enableDevices()}
+              disabled={isBusy}
+              isLoading={isRequesting}
+            >
+              {isRequesting
+                ? 'Đang chờ quyền'
+                : status === 'error'
+                  ? 'Thử lại'
+                  : 'Bật camera và micro'}
+            </Button>
+            {(isRequesting || status === 'error') && (
               <Button
                 size={isLobby ? 'md' : 'lg'}
-                variant={isLobby ? 'ghost' : 'secondary'}
+                variant="ghost"
                 onClick={() => void disableDevices()}
                 disabled={isBusy}
               >
-                Tắt camera và micro
+                Hủy yêu cầu thiết bị
               </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                size={isLobby ? 'md' : 'lg'}
-                variant={isLobby ? 'primary' : 'secondary'}
-                onClick={() => void enableDevices()}
-                disabled={isBusy}
-                isLoading={isRequesting}
-              >
-                {isRequesting
-                  ? 'Đang chờ quyền'
-                  : status === 'error'
-                    ? 'Thử lại'
-                    : 'Bật camera và micro'}
-              </Button>
-              {(isRequesting || status === 'error') && (
-                <Button
-                  size={isLobby ? 'md' : 'lg'}
-                  variant="ghost"
-                  onClick={() => void disableDevices()}
-                  disabled={isBusy}
-                >
-                  Hủy yêu cầu thiết bị
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-        {actions}
+            )}
+            {actions && <div className="flex flex-col sm:order-last sm:ml-auto">{actions}</div>}
+          </>
+        )}
       </div>
 
-      {hint && <p className="text-sm text-content-muted">{hint}</p>}
+      {hint && <p className="border-t border-border pt-3 text-sm text-content-muted">{hint}</p>}
 
       {recording && <RecordingPlayback recording={recording} questionNumber={questionNumber} />}
 

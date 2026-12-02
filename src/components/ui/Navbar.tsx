@@ -26,12 +26,14 @@ export interface NavbarProps {
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'rounded-control px-3 py-2 text-sm font-medium transition',
+    'rounded-control px-3 py-2 text-sm font-medium whitespace-nowrap transition',
     isActive ? 'bg-brand-50 text-brand-700' : 'text-content-muted hover:bg-surface-sunken',
   )
 
 export function Navbar({ brand, brandTo, items = [], actions, variant = 'solid' }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  /** Menu còn nằm trong cây DOM cho tới khi chạy xong hiệu ứng đóng. */
+  const [isMenuMounted, setIsMenuMounted] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const isFloating = variant === 'glass' && !isScrolled && !isMenuOpen
 
@@ -43,6 +45,15 @@ export function Navbar({ brand, brandTo, items = [], actions, variant = 'solid' 
     return () => window.removeEventListener('scroll', update)
   }, [variant])
 
+  function toggleMenu() {
+    if (isMenuOpen) {
+      setIsMenuOpen(false)
+    } else {
+      setIsMenuMounted(true)
+      setIsMenuOpen(true)
+    }
+  }
+
   return (
     <header
       className={cn(
@@ -53,17 +64,17 @@ export function Navbar({ brand, brandTo, items = [], actions, variant = 'solid' 
       )}
     >
       <Container>
-        <div className="flex h-16 items-center gap-6">
+        <div className="flex h-16 items-center gap-4 xl:gap-6">
           <Link
             to={brandTo}
-            className="flex rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
+            className="flex shrink-0 rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
           >
             {brand}
           </Link>
 
           {/* Menu ngang cho màn hình rộng */}
           {items.length > 0 && (
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav className="hidden shrink-0 items-center gap-1 xl:flex">
               {items.map((item) => (
                 <NavLink key={item.to} to={item.to} className={linkClass}>
                   {item.label}
@@ -72,34 +83,55 @@ export function Navbar({ brand, brandTo, items = [], actions, variant = 'solid' 
             </nav>
           )}
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             {actions}
 
             {/* Nút ba gạch chỉ hiện trên màn hình hẹp */}
             {items.length > 0 && (
               <button
                 type="button"
-                onClick={() => setIsMenuOpen((open) => !open)}
+                onClick={toggleMenu}
                 aria-expanded={isMenuOpen}
                 aria-label="Mở menu"
-                className="rounded-control p-2 text-content-muted transition hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:hidden"
+                className="rounded-control p-2 text-content-muted transition hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 xl:hidden"
               >
-                <svg viewBox="0 0 20 20" fill="none" className="size-5" aria-hidden>
-                  <path
-                    d={isMenuOpen ? 'M5 5l10 10M15 5L5 15' : 'M3 6h14M3 10h14M3 14h14'}
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
+                {/* Ba vạch xoay thành dấu X: vạch giữa mờ đi, hai vạch ngoài trượt vào giữa rồi xoay. */}
+                <span aria-hidden className="relative block size-5">
+                  <span
+                    className={cn(
+                      'absolute inset-x-0.5 h-0.5 rounded-full bg-current transition-transform duration-200',
+                      isMenuOpen ? 'top-2 rotate-45' : 'top-1',
+                    )}
                   />
-                </svg>
+                  <span
+                    className={cn(
+                      'absolute inset-x-0.5 top-2 h-0.5 rounded-full bg-current transition-opacity duration-150',
+                      isMenuOpen && 'opacity-0',
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      'absolute inset-x-0.5 h-0.5 rounded-full bg-current transition-transform duration-200',
+                      isMenuOpen ? 'top-2 -rotate-45' : 'top-3',
+                    )}
+                  />
+                </span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Menu dọc bung ra trên màn hình hẹp */}
-        {isMenuOpen && items.length > 0 && (
-          <nav className="flex animate-menu-in flex-col gap-1 border-t border-border py-3 md:hidden">
+        {/* Menu dọc bung ra trên màn hình hẹp, đóng bằng hiệu ứng rồi mới gỡ khỏi DOM. */}
+        {isMenuMounted && items.length > 0 && (
+          <nav
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget && !isMenuOpen) setIsMenuMounted(false)
+            }}
+            className={cn(
+              'flex flex-col gap-1 border-t border-border py-3 xl:hidden',
+              isMenuOpen ? 'animate-menu-in' : 'animate-menu-out',
+            )}
+          >
             {items.map((item) => (
               <NavLink
                 key={item.to}
