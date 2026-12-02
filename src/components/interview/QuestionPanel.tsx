@@ -46,11 +46,12 @@ export function QuestionPanel({
     <section
       aria-label="Câu hỏi hiện tại"
       className={cn(
-        'flex flex-col gap-4 rounded-panel border border-border bg-surface p-(--space-lg) text-content shadow-card sm:flex-row sm:gap-6',
+        'flex flex-col gap-4 rounded-panel border border-border bg-surface p-(--space-md) text-content shadow-card sm:flex-row sm:gap-6 sm:p-(--space-lg)',
         className,
       )}
     >
-      <div className="flex items-center gap-4 sm:w-40 sm:shrink-0 sm:flex-col sm:items-start sm:gap-3">
+      {/* Điện thoại bỏ nhân vật để thẻ dính chiếm ít chỗ nhất có thể. */}
+      <div className="hidden items-center gap-4 sm:flex sm:w-40 sm:shrink-0 sm:flex-col sm:items-start sm:gap-3">
         <AiMascot mood={mood} className="w-16 shrink-0 sm:w-24" />
         <p aria-hidden className="text-sm text-content-muted">
           {caption}

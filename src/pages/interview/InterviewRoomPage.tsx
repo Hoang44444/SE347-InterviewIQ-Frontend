@@ -682,7 +682,8 @@ export function InterviewRoom({
        *    ghi chú + giám sát (phải). Đọc câu hỏi, ghi hình, rồi mới tới ghi chú.
        * Trên điện thoại thứ tự đọc là: câu hỏi (hoặc phòng chờ), camera, ghi chú.
        */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      {/* Điện thoại xếp dọc bằng flex để khối câu hỏi dính được suốt chiều dài phòng; từ lg mới là lưới. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
         <div
           ref={sideRef}
           tabIndex={-1}
@@ -690,7 +691,10 @@ export function InterviewRoom({
           key={isStarted ? 'room' : 'lobby'}
           className={cn(
             'animate-rise-in outline-none',
-            isStarted ? 'lg:col-span-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1',
+            // Điện thoại: câu hỏi dính dưới navbar để vẫn đọc được khi gõ ghi chú ở phía dưới.
+            isStarted
+              ? 'max-lg:sticky max-lg:top-16 max-lg:z-10 lg:col-span-2 lg:row-start-1'
+              : 'lg:col-start-2 lg:row-start-1',
           )}
         >
           {isStarted ? (
