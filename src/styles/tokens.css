@@ -133,16 +133,18 @@
    */
   --animate-key-breathe: key-breathe 24s ease-in-out infinite alternate;
   --animate-beam-sway: beam-sway 28s ease-in-out infinite alternate;
+  /*
+   * Minh hoạ phân tích CV ở trang đăng nhập: dải sáng quét qua tờ CV, từng kỹ năng sáng lên khi
+   * dải đi qua. Cả hai kết thúc ở trạng thái "đã xong", nên tắt chuyển động vẫn thấy kết quả.
+   */
+  --animate-scan: scan 1.8s var(--ease-out-soft) 0.3s both;
+  /* Thanh mức âm ở hình minh hoạ trang chủ: mỗi vạch nhún với nhịp riêng. */
+  --animate-level: level 0.9s ease-in-out infinite alternate;
+  --animate-chip-hit: chip-hit 0.5s var(--ease-out-soft) both;
   /* Hiệu ứng khi rê chuột ở trang chủ: thanh điểm, đường tiến bộ. */
   --animate-grow-x: grow-x 0.7s var(--ease-out-soft) both;
+  --animate-grow-y: grow-y 0.7s var(--ease-out-soft) both;
   --animate-draw: draw 0.9s var(--ease-out-soft) both;
-  /*
-   * Nhân vật AI. Chuyển động lặp chỉ giữ những gì có nghĩa và đủ nhẹ để không
-   * kéo mắt khi đang trả lời: chớp mắt thưa, gật gù khi đang nghe, vẫy tay khi chào.
-   */
-  --animate-blink: blink 4.8s ease-in-out infinite;
-  --animate-nod: nod 2.4s ease-in-out infinite;
-  --animate-wave-hand: wave-hand 0.45s ease-in-out 0.25s infinite alternate;
 
   @keyframes toast-in {
     from {
@@ -247,6 +249,53 @@
     }
   }
 
+  /* Dải quét cao bằng 1/4 khung: đi từ trên khung (-100%) xuống dưới khung (400%) rồi tắt. */
+  @keyframes scan {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    to {
+      transform: translateY(400%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes level {
+    from {
+      transform: scaleY(0.25);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes chip-hit {
+    from {
+      background-color: var(--color-surface-sunken);
+      color: var(--color-content-subtle);
+      transform: scale(0.94);
+    }
+    to {
+      background-color: var(--color-brand-50);
+      color: var(--color-brand-700);
+      transform: scale(1);
+    }
+  }
+
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
   @keyframes grow-x {
     from {
       transform: scaleX(0);
@@ -263,36 +312,6 @@
     }
     to {
       stroke-dashoffset: 0;
-    }
-  }
-
-  @keyframes blink {
-    0%,
-    92%,
-    100% {
-      transform: scaleY(1);
-    }
-    95% {
-      transform: scaleY(0.1);
-    }
-  }
-
-  @keyframes nod {
-    0%,
-    100% {
-      transform: rotate(0deg);
-    }
-    50% {
-      transform: rotate(3deg);
-    }
-  }
-
-  @keyframes wave-hand {
-    from {
-      transform: rotate(-14deg);
-    }
-    to {
-      transform: rotate(14deg);
     }
   }
 }

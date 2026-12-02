@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Input, Stack, TransitionLink } from '@/components/ui'
+import { Button, Input, PasswordInput, Stack, TransitionLink } from '@/components/ui'
 import { RegisterSteps } from '@/components/auth'
 import {
   EMAIL_PATTERN,
@@ -184,10 +184,9 @@ export function RegisterPage() {
             error={fieldErrors.email}
             placeholder="ban@example.com"
           />
-          <Input
+          <PasswordInput
             id={fieldId('password')}
             label="Mật khẩu"
-            type="password"
             autoComplete="new-password"
             required
             hint={`Ít nhất ${PASSWORD_MIN_LENGTH} ký tự`}
@@ -195,10 +194,9 @@ export function RegisterPage() {
             onChange={handleChange('password')}
             error={fieldErrors.password}
           />
-          <Input
+          <PasswordInput
             id={fieldId('confirm')}
             label="Nhập lại mật khẩu"
-            type="password"
             autoComplete="new-password"
             required
             value={values.confirm}

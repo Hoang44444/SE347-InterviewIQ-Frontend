@@ -89,6 +89,38 @@
   }
 
   /*
+   * Khung đăng nhập/đăng ký: phần bên trái đứng yên, thẻ form co giãn theo nội dung mới
+   * thay vì nhảy kích thước, nên các phần không đổi không bị mờ rồi hiện lại.
+   */
+  ::view-transition-group(auth-card) {
+    animation-duration: 300ms;
+    animation-timing-function: var(--ease-out-soft);
+  }
+
+  /* Form cũ mờ đi trước, form mới hiện sau một nhịp: hai form không chồng chữ lên nhau. */
+  ::view-transition-old(auth-card) {
+    animation: vt-fade-out 120ms var(--ease-in-quick) both;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-new(auth-card) {
+    animation: vt-fade-in 200ms var(--ease-out-soft) 110ms both;
+    mix-blend-mode: normal;
+  }
+
+  @keyframes vt-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes vt-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /*
    * Người dùng bật "giảm chuyển động" trong hệ điều hành: bỏ hết animation,
    * kể cả toast/modal/spinner. Animation dùng fill-mode both nên vẫn dừng
    * đúng ở trạng thái cuối, nền tĩnh vẫn hiện.
