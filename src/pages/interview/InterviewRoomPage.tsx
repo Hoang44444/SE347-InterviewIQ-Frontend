@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
-import { AiMascot, type AiMascotMood } from '@/components/brand/AiMascot'
 import { InterviewSessionRoom } from '@/components/interview/InterviewSessionRoom'
 import {
   DeviceCheck,
@@ -10,6 +9,7 @@ import {
   QuestionPanel,
   QuestionProgress,
   RecordingPlayback,
+  type RoomStatusKind,
   ScoringStepper,
   SpeechFeedback,
 } from '@/components/interview'
@@ -614,22 +614,22 @@ export function InterviewRoom({
   const isAnswered = answeredIds.has(currentQuestion.id)
   const isLastAnswered = isAnswered && currentIndex === questions.length - 1
   const hasVideo = !!recorder.recordings[currentQuestion.id] || recorder.status === 'recording'
-  const mood: AiMascotMood = isSaving
-    ? 'thinking'
+  // Chỉ báo "đã lưu" trong chốc lát sau khi nộp; hiện mãi thì thành thông tin cũ gây rối.
+  const roomStatus: RoomStatusKind = isSaving
+    ? 'saving'
     : recorder.status === 'recording'
-      ? 'listening'
-      : // Chỉ vui một lúc sau khi nộp; vẫy tay mãi thì thành chuyển động lặp gây phân tâm.
-        isCelebrating
-        ? 'happy'
+      ? 'recording'
+      : isCelebrating
+        ? 'saved'
         : 'idle'
   const caption = isLastAnswered
-    ? 'Xong hết rồi! Bấm Nộp bài phỏng vấn để chấm điểm.'
+    ? 'Đã nộp hết câu hỏi. Bấm Nộp bài phỏng vấn để chấm điểm.'
     : isSaving
-      ? 'Đang xem câu trả lời của bạn…'
+      ? 'Đang lưu câu trả lời của bạn…'
       : recorder.status === 'recording'
-        ? 'Mình đang nghe đây.'
+        ? 'Đang ghi hình. Trả lời xong thì bấm Nộp câu trả lời.'
         : isCelebrating
-          ? 'Tốt lắm! Sang câu tiếp theo nhé.'
+          ? 'Đã lưu. Sang câu tiếp theo.'
           : 'Đọc kỹ câu hỏi, bấm Bắt đầu ghi khi bạn sẵn sàng.'
 
   return (
@@ -704,14 +704,25 @@ export function InterviewRoom({
               total={questions.length}
               questionSeconds={elapsed.questionSeconds}
               isAnswered={isAnswered}
-              mood={mood}
+              status={roomStatus}
               caption={caption}
             />
           ) : (
             <Card radius="panel" padding="lg">
               <Stack gap="lg">
                 <div className="flex items-center gap-4">
-                  <AiMascot className="w-20 shrink-0" />
+                  <span
+                    aria-hidden
+                    className="grid size-14 shrink-0 place-items-center rounded-panel bg-brand-50 text-brand-600"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-7 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.75]"
+                    >
+                      <path d="M15 10l4.5-2.6a.6.6 0 0 1 .9.5v8.2a.6.6 0 0 1-.9.5L15 14" />
+                      <rect x="3" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                  </span>
                   <div>
                     <h2 className="text-xl font-semibold text-content">Phòng chờ</h2>
                     <p className="mt-1 text-sm text-content-muted">

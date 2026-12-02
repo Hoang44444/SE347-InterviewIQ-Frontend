@@ -1,4 +1,5 @@
-import { AiMascot, type AiMascotMood } from '@/components/brand/AiMascot'
+import { RoomStatus, type RoomStatusKind } from './RoomStatus'
+
 import { Badge } from '@/components/ui'
 import { DIFFICULTY_LABEL, DIFFICULTY_TONE, DOMAIN_LABEL, DOMAIN_TONE } from '@/constants/interview'
 import type { Question } from '@/types/interview'
@@ -15,15 +16,15 @@ export interface QuestionPanelProps {
   /** Số giây đã trôi qua kể từ khi mở câu này. */
   questionSeconds: number
   isAnswered: boolean
-  mood: AiMascotMood
-  /** Lời nhân vật AI nói, đổi theo trạng thái ghi/nộp. */
+  status: RoomStatusKind
+  /** Dòng hướng dẫn ngắn, đổi theo trạng thái ghi/nộp. */
   caption: string
   className?: string
 }
 
 /**
  * Thẻ câu hỏi chiếm trọn bề ngang phía trên khu ghi hình: câu hỏi là thứ cần đọc đầu tiên.
- * Nhân vật AI đứng bên trái và nói một dòng hướng dẫn; câu có thời gian gợi ý thì thêm
+ * Bên trái là trạng thái ghi/lưu kèm một dòng hướng dẫn; câu có thời gian gợi ý thì thêm
  * mốc so sánh và thanh tiến độ ở cuối thẻ.
  */
 export function QuestionPanel({
@@ -32,7 +33,7 @@ export function QuestionPanel({
   total,
   questionSeconds,
   isAnswered,
-  mood,
+  status,
   caption,
   className,
 }: QuestionPanelProps) {
@@ -50,9 +51,9 @@ export function QuestionPanel({
         className,
       )}
     >
-      {/* Điện thoại bỏ nhân vật để thẻ dính chiếm ít chỗ nhất có thể. */}
+      {/* Điện thoại bỏ cột trạng thái để thẻ dính chiếm ít chỗ nhất có thể. */}
       <div className="hidden items-center gap-4 sm:flex sm:w-40 sm:shrink-0 sm:flex-col sm:items-start sm:gap-3">
-        <AiMascot mood={mood} className="w-16 shrink-0 sm:w-24" />
+        <RoomStatus status={status} />
         <p aria-hidden className="text-sm text-content-muted">
           {caption}
         </p>
