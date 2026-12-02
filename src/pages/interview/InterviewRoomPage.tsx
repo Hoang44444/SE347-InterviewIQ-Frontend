@@ -4,11 +4,13 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { AiMascot, type AiMascotMood } from '@/components/brand/AiMascot'
 import { InterviewSessionRoom } from '@/components/interview/InterviewSessionRoom'
 import {
+  DeviceCheck,
   IntegrityStatus,
   InterviewRecorder,
   QuestionPanel,
   QuestionProgress,
   RecordingPlayback,
+  ScoringStepper,
   SpeechFeedback,
 } from '@/components/interview'
 import {
@@ -17,7 +19,7 @@ import {
   EmptyState,
   Modal,
   PageHeader,
-  Spinner,
+  Skeleton,
   Stack,
   Textarea,
 } from '@/components/ui'
@@ -140,6 +142,11 @@ export function InterviewRoom({
   useEffect(() => {
     if (isStarted) sideRef.current?.focus()
   }, [isStarted])
+
+  // Sang câu mới thì đưa focus về khối câu hỏi để người dùng bàn phím và trình đọc màn hình biết.
+  useEffect(() => {
+    if (isStarted && currentIndex > 0) sideRef.current?.focus()
+  }, [currentIndex, isStarted])
 
   useDocumentTitle(interview ? interview.title : 'Phòng phỏng vấn')
 
@@ -357,9 +364,14 @@ export function InterviewRoom({
   }
 
   if (isLoading) {
+    // Khung giữ chỗ đúng hình phòng chờ: câu hỏi/camera/cột phải hiện ra không làm bố cục giật.
     return (
-      <div className="flex justify-center py-16">
-        <Spinner size="lg" />
+      <div role="status" aria-label="Đang tải câu hỏi" className="flex flex-col gap-6">
+        <Skeleton className="h-8 w-64" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+          <Skeleton className="aspect-video w-full rounded-panel" />
+          <Skeleton className="h-80 w-full rounded-panel" />
+        </div>
       </div>
     )
   }
@@ -414,7 +426,21 @@ export function InterviewRoom({
           }
           description={interview.title}
         />
-        <Card>
+        <Card radius="panel" padding="lg">
+          <ScoringStepper
+            isSubmitted={!!submission}
+            isSubmitting={isSubmitting}
+            scoring={
+              scoring.job?.status === 'COMPLETED'
+                ? 'done'
+                : scoring.job?.status === 'FAILED'
+                  ? 'failed'
+                  : submission
+                    ? 'running'
+                    : 'waiting'
+            }
+            className="mx-auto mb-6 max-w-lg"
+          />
           <Stack gap="md">
             {isSubmitting && <p role="status">Đang nộp bài phỏng vấn</p>}
             {sessionSubmission.error && (
@@ -478,7 +504,7 @@ export function InterviewRoom({
             )}
           </Stack>
         </Card>
-        <Card padding="xl">
+        <Card radius="panel" padding="xl">
           <dl className="grid gap-6 sm:grid-cols-3">
             <div>
               <dt className="text-sm text-content-subtle">Đã trả lời</dt>
@@ -506,40 +532,55 @@ export function InterviewRoom({
             </Link>
           </Stack>
         </Card>
-        <Card>
+        <Card radius="panel" padding="lg">
           <Stack gap="lg">
             <h2 className="text-lg font-semibold text-content">Câu trả lời đã nộp</h2>
             {questions.map((question, index) => {
               const answer = savedAnswers[question.id]
               return answer ? (
-                <Stack key={question.id} gap="sm">
-                  <h3 className="font-medium text-content">
-                    Câu {index + 1}: {question.content}
-                  </h3>
-                  <p className="text-sm text-content-subtle">
-                    Thời gian trả lời: {formatDuration(answerDurations[question.id] ?? 0)}
-                  </p>
-                  <p className="text-sm text-content-subtle">
-                    Thời lượng video: {formatDuration(answer.durationSeconds)}
-                  </p>
-                  <p className="wrap-anywhere whitespace-pre-wrap text-content-muted">
-                    {answer.transcript || 'Transcript rỗng'}
-                  </p>
-                  <video
-                    controls
-                    playsInline
-                    preload="metadata"
-                    src={answer.videoUrl}
-                    aria-label={`Video đã lưu câu ${index + 1}`}
-                    className="aspect-video w-full rounded-control bg-surface-sunken"
-                  />
-                </Stack>
+                <details
+                  key={question.id}
+                  open={index === 0}
+                  className="group rounded-control border border-border bg-surface-muted px-4 py-3"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+                    <h3 className="font-medium text-content">
+                      Câu {index + 1}: {question.content}
+                    </h3>
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 20 20"
+                      className="size-4 shrink-0 fill-none stroke-current transition-transform duration-200 group-open:rotate-180 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
+                    >
+                      <path d="M5 8l5 5 5-5" />
+                    </svg>
+                  </summary>
+                  <Stack gap="sm" className="mt-3 animate-menu-in">
+                    <p className="text-sm text-content-subtle">
+                      Thời gian trả lời: {formatDuration(answerDurations[question.id] ?? 0)}
+                    </p>
+                    <p className="text-sm text-content-subtle">
+                      Thời lượng video: {formatDuration(answer.durationSeconds)}
+                    </p>
+                    <p className="wrap-anywhere whitespace-pre-wrap text-content-muted">
+                      {answer.transcript || 'Transcript rỗng'}
+                    </p>
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={answer.videoUrl}
+                      aria-label={`Video đã lưu câu ${index + 1}`}
+                      className="aspect-video w-full rounded-control bg-surface-sunken"
+                    />
+                  </Stack>
+                </details>
               ) : null
             })}
           </Stack>
         </Card>
         {hasRecordings && (
-          <Card>
+          <Card radius="panel" padding="lg">
             <Stack gap="lg">
               <h2 className="text-lg font-semibold text-content">Bản ghi trong phòng</h2>
               <p className="text-sm text-content-muted">
@@ -611,6 +652,11 @@ export function InterviewRoom({
               >
                 {formatDuration(elapsed.sessionSeconds)}
               </p>
+              {answeredIds.size < questions.length && (
+                <p className="text-sm text-content-muted">
+                  Còn {questions.length - answeredIds.size} câu chưa nộp
+                </p>
+              )}
               <Button onClick={() => setIsFinishOpen(true)} disabled={!canSubmitSession}>
                 Nộp bài phỏng vấn
               </Button>
@@ -658,7 +704,7 @@ export function InterviewRoom({
               caption={caption}
             />
           ) : (
-            <Card padding="lg">
+            <Card radius="panel" padding="lg">
               <Stack gap="lg">
                 <div className="flex items-center gap-4">
                   <AiMascot className="w-20 shrink-0" />
@@ -670,6 +716,8 @@ export function InterviewRoom({
                     </p>
                   </div>
                 </div>
+
+                <DeviceCheck status={recorder.status} stream={recorder.stream} />
 
                 <ul className="flex flex-col gap-3 text-sm text-content-muted">
                   {LOBBY_NOTES.map((note) => (
@@ -723,10 +771,19 @@ export function InterviewRoom({
                 size="lg"
                 variant={hasVideo ? 'primary' : 'secondary'}
                 onClick={handleSave}
+                aria-keyshortcuts="Control+Enter"
                 isLoading={isSaving}
                 disabled={isBusy || isPermissionPending || isAnswered || answerSubmission.blocked}
               >
                 {isAnswered ? 'Đã nộp câu trả lời' : saveStatus || 'Nộp câu trả lời'}
+                {!isAnswered && !isSaving && (
+                  <kbd
+                    aria-hidden
+                    className="hidden rounded-control bg-current/15 px-1.5 py-0.5 font-sans text-xs font-medium sm:inline"
+                  >
+                    Ctrl ⏎
+                  </kbd>
+                )}
               </Button>
             ) : undefined
           }
@@ -734,7 +791,7 @@ export function InterviewRoom({
 
         {isStarted && (
           <div className="animate-rise-in stagger-1 flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
-            <Card padding="lg">
+            <Card radius="panel" padding="lg">
               <Textarea
                 label="Ghi chú câu trả lời"
                 maxLength={50000}
@@ -767,7 +824,7 @@ export function InterviewRoom({
             </Card>
 
             {!isFinished && (
-              <Card padding="md">
+              <Card radius="panel" padding="md">
                 <Stack gap="sm">
                   {!isAnswered && (
                     <SpeechFeedback

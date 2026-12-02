@@ -104,6 +104,8 @@ export function InterviewRecorder({
       )}
     >
       <CameraPreview
+        // Màn rộng: khung hình thấp hơn khoảng trống còn lại để cả phòng vừa một màn hình.
+        className="lg:mx-auto lg:w-full lg:max-w-[max(24rem,calc((100dvh-var(--room-chrome))*16/9))]"
         stream={stream}
         isRecording={isRecording}
         placeholder={

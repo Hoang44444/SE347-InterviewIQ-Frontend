@@ -321,6 +321,8 @@
   --space-xl: 2rem; /* 32px - khe giữa các vùng lớn */
   --space-2xl: 3rem; /* 48px - khe giữa các section của trang */
   --modal-max-height: calc(100dvh - var(--space-xl));
+  /* Chiều cao phần phòng phỏng vấn không phải khung camera (navbar, câu hỏi, nút, đệm). */
+  --room-chrome: 36rem;
 }
 
 /*

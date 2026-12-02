@@ -79,12 +79,14 @@ export function QuestionPanel({
 
         <div>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className={isOver ? 'text-warning-700' : 'text-content-muted'}>
+            <span className={isOver || isNear ? 'text-warning-700' : 'text-content-muted'}>
               {!hasSuggestion
                 ? 'Thời gian trả lời'
                 : isOver
                   ? 'Đã quá thời gian gợi ý'
-                  : 'Thời gian gợi ý'}
+                  : isNear
+                    ? 'Sắp hết thời gian gợi ý'
+                    : 'Thời gian gợi ý'}
             </span>
             <span
               className={cn(

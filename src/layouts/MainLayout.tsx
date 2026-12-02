@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom'
 
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import {
@@ -32,6 +32,9 @@ export function MainLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const navigateWithTransition = useViewTransitionNavigate()
+  // Phòng phỏng vấn cần vừa một màn hình: bỏ chân trang và thu bớt đệm để khỏi phải cuộn.
+  const isRoom =
+    pathname === ROUTES.devInterviewRoom || matchPath('/interviews/:id', pathname) !== null
   const toast = useToast()
   const [isLogoutOpen, setIsLogoutOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -95,13 +98,13 @@ export function MainLayout() {
         }
       />
 
-      <main className="flex-1 py-8">
+      <main className={isRoom ? 'flex-1 py-4' : 'flex-1 py-8'}>
         <Container>
           <Outlet />
         </Container>
       </main>
 
-      <footer className="border-t border-border bg-surface py-4">
+      <footer hidden={isRoom} className="border-t border-border bg-surface py-4">
         <p className="text-center text-sm text-content-subtle">
           &copy; {new Date().getFullYear()} {APP_NAME} &middot; Đồ án SE347
         </p>
