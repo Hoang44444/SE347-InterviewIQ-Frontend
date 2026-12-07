@@ -78,6 +78,18 @@ function LobbyNote({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * Mốc đồng hồ để làm tiếp một phiên: ưu tiên mốc đã nhớ trên máy này. Máy khác (hoặc
+ * đã xoá storage) mà phiên có câu đã nộp thì dùng mốc của server.
+ */
+function rememberedStart(id: string, { startedAt }: Interview, hasAnswers: boolean) {
+  if (!startedAt) return null
+  const stored = storage.get<unknown>(roomClockKey(id))
+  if (typeof stored === 'number' && stored > 0 && stored <= Date.now()) return stored
+  const server = Date.parse(startedAt)
+  return hasAnswers && Number.isFinite(server) ? Math.min(server, Date.now()) : null
+}
+
 export function InterviewRoomPage() {
   const { id = '' } = useParams<{ id: string }>()
   const { state } = useLocation()
@@ -593,9 +605,11 @@ export function InterviewRoom({
                     </svg>
                   </summary>
                   <Stack gap="sm" className="mt-3 animate-menu-in">
-                    <p className="text-sm text-content-subtle">
-                      Thời gian trả lời: {formatDuration(answerDurations[question.id] ?? 0)}
-                    </p>
+                    {answerDurations[question.id] !== undefined && (
+                      <p className="text-sm text-content-subtle">
+                        Thời gian trả lời: {formatDuration(answerDurations[question.id])}
+                      </p>
+                    )}
                     <p className="text-sm text-content-subtle">
                       Thời lượng video: {formatDuration(answer.durationSeconds)}
                     </p>
@@ -759,6 +773,15 @@ export function InterviewRoom({
                   </div>
                 </div>
 
+                {isResuming && (
+                  <p className="rounded-control bg-brand-50 px-4 py-3 text-sm text-brand-700">
+                    {answeredCount === questions.length
+                      ? `Đã nộp đủ ${questions.length} câu. Bấm Tiếp tục để nộp bài phỏng vấn.`
+                      : `Bạn đã nộp ${answeredCount}/${questions.length} câu và sẽ làm tiếp từ câu ${currentIndex + 1}.`}{' '}
+                    Đồng hồ tính cả thời gian bạn rời phòng.
+                  </p>
+                )}
+
                 <DeviceCheck status={recorder.status} stream={recorder.stream} />
 
                 <ul className="flex flex-col gap-3 text-sm text-content-muted">
@@ -805,7 +828,8 @@ export function InterviewRoom({
           phase={isStarted ? 'room' : 'lobby'}
           questionId={currentQuestion.id}
           questionNumber={currentIndex + 1}
-          disabled={isBusy || isAnswered || answerSubmission.blocked}
+          // Ở phòng chờ câu đang mở có thể đã nộp (vào lại phòng) mà vẫn cần bật camera.
+          disabled={isBusy || (isStarted && isAnswered) || answerSubmission.blocked}
           className={cn('min-w-0 lg:col-start-1', isStarted ? 'lg:row-start-2' : 'lg:row-start-1')}
           actions={
             isStarted ? (
