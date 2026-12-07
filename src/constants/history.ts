@@ -35,6 +35,13 @@ export function isResumable(status: InterviewSessionStatus): boolean {
   return RESUMABLE_STATUSES.includes(status)
 }
 
+/** Backend chỉ cho xoá buổi không còn nhận video và không đang được chấm. */
+const DELETABLE_STATUSES: InterviewSessionStatus[] = ['CREATED', 'COMPLETED', 'FAILED', 'CANCELLED']
+
+export function isDeletable(status: InterviewSessionStatus): boolean {
+  return DELETABLE_STATUSES.includes(status)
+}
+
 /**
  * Nhãn nút ở danh sách, theo việc người dùng làm tiếp được gì với buổi đó.
  *

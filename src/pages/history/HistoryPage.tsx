@@ -1,6 +1,11 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { HistoryFilters, HistoryRow } from '@/components/history'
+import {
+  DeleteInterviewDialog,
+  type DeleteInterviewTarget,
+} from '@/components/interview/DeleteInterviewDialog'
 import { Button, EmptyState, PageHeader, Spinner, Stack } from '@/components/ui'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useInterviewHistory } from '@/hooks/useInterviewHistory'
@@ -13,6 +18,7 @@ export function HistoryPage() {
   const navigate = useNavigate()
   const history = useInterviewHistory()
   const { page, filter, items, isLoading, loadError } = history
+  const [pendingDelete, setPendingDelete] = useState<DeleteInterviewTarget | null>(null)
 
   const rangeError = isRangeReversed(filter.fromDate, filter.toDate) ? RANGE_REVERSED_MESSAGE : ''
   const isFiltering = hasActiveFilter(filter)
@@ -87,7 +93,7 @@ export function HistoryPage() {
 
           <Stack gap="sm">
             {items.map((item) => (
-              <HistoryRow key={item.id} item={item} />
+              <HistoryRow key={item.id} item={item} onDelete={setPendingDelete} />
             ))}
           </Stack>
         </>
@@ -119,6 +125,12 @@ export function HistoryPage() {
           </Stack>
         </nav>
       )}
+
+      <DeleteInterviewDialog
+        target={pendingDelete}
+        onClose={() => setPendingDelete(null)}
+        onSettled={history.refreshAfterDelete}
+      />
     </Stack>
   )
 }

@@ -129,3 +129,14 @@ test('lấy chi tiết theo publicId và trả về nguyên payload của backen
   expect(result.summary).toBeNull()
   expect(result.questions).toEqual([])
 })
+
+test('xoá buổi phỏng vấn bằng DELETE theo publicId, không gửi body', async () => {
+  const requests = recordRequests(null)
+
+  await interviewHistoryService.remove(detail.id)
+
+  expect(requests).toHaveLength(1)
+  expect(requests[0].method).toBe('delete')
+  expect(requests[0].url).toBe(`/interviews/${detail.id}`)
+  expect(requests[0].data).toBeUndefined()
+})
