@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom'
 
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import {
@@ -32,6 +32,9 @@ export function MainLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const navigateWithTransition = useViewTransitionNavigate()
+  // Phòng phỏng vấn cần vừa một màn hình: bỏ chân trang và thu bớt đệm để khỏi phải cuộn.
+  const isRoom =
+    pathname === ROUTES.devInterviewRoom || matchPath('/interviews/:id', pathname) !== null
   const toast = useToast()
   const [isLogoutOpen, setIsLogoutOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -68,6 +71,7 @@ export function MainLayout() {
               {/* Bấm vào ảnh hoặc tên để vào trang hồ sơ, như thói quen ở các app khác. */}
               <Link
                 to={ROUTES.profile}
+                title={user?.fullName ?? user?.email}
                 className="flex items-center gap-2 rounded-control px-1 py-1 transition hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
               >
                 <Avatar
@@ -75,11 +79,14 @@ export function MainLayout() {
                   name={user?.fullName ?? user?.email ?? ''}
                   size="sm"
                 />
-                <span className="hidden text-sm text-content-muted sm:inline">
-                  {user?.fullName ?? user?.email}
-                </span>
+                <span className="sr-only">{user?.fullName ?? user?.email}</span>
               </Link>
-              <Button variant="secondary" size="sm" onClick={() => setIsLogoutOpen(true)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="whitespace-nowrap"
+                onClick={() => setIsLogoutOpen(true)}
+              >
                 Đăng xuất
               </Button>
             </>
@@ -91,13 +98,13 @@ export function MainLayout() {
         }
       />
 
-      <main className="flex-1 py-8">
+      <main className={isRoom ? 'flex-1 py-4' : 'flex-1 py-8'}>
         <Container>
           <Outlet />
         </Container>
       </main>
 
-      <footer className="border-t border-border bg-surface py-4">
+      <footer hidden={isRoom} className="border-t border-border bg-surface py-4">
         <p className="text-center text-sm text-content-subtle">
           &copy; {new Date().getFullYear()} {APP_NAME} &middot; Đồ án SE347
         </p>

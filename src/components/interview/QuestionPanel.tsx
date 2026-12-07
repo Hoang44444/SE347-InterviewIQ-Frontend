@@ -22,8 +22,9 @@ export interface QuestionPanelProps {
 }
 
 /**
- * Nhân vật AI phỏng vấn đọc câu hỏi, kèm thời gian đã trả lời. Câu có thời gian gợi ý
- * thì thêm mốc so sánh và thanh tiến độ.
+ * Thẻ câu hỏi chiếm trọn bề ngang phía trên khu ghi hình: câu hỏi là thứ cần đọc đầu tiên.
+ * Nhân vật AI đứng bên trái và nói một dòng hướng dẫn; câu có thời gian gợi ý thì thêm
+ * mốc so sánh và thanh tiến độ ở cuối thẻ.
  */
 export function QuestionPanel({
   question,
@@ -42,23 +43,24 @@ export function QuestionPanel({
   const isNear = !isOver && ratio >= WARNING_RATIO
 
   return (
-    <section aria-label="Câu hỏi hiện tại" className={cn('flex flex-col gap-4', className)}>
-      <div className="flex items-center gap-4">
-        <AiMascot mood={mood} className="w-20 shrink-0" />
+    <section
+      aria-label="Câu hỏi hiện tại"
+      className={cn(
+        'flex flex-col gap-4 rounded-panel border border-border bg-surface p-(--space-md) text-content shadow-card sm:flex-row sm:gap-6 sm:p-(--space-lg)',
+        className,
+      )}
+    >
+      {/* Điện thoại bỏ nhân vật để thẻ dính chiếm ít chỗ nhất có thể. */}
+      <div className="hidden items-center gap-4 sm:flex sm:w-40 sm:shrink-0 sm:flex-col sm:items-start sm:gap-3">
+        <AiMascot mood={mood} className="w-16 shrink-0 sm:w-24" />
         <p aria-hidden className="text-sm text-content-muted">
           {caption}
         </p>
       </div>
 
-      <div className="relative rounded-panel border border-border bg-surface p-(--space-lg) text-content shadow-card">
-        {/* Đuôi bong bóng thoại chỉ lên nhân vật. */}
-        <span
-          aria-hidden
-          className="absolute -top-1.5 left-8 size-3 rotate-45 border-t border-l border-border bg-surface"
-        />
-
+      <div className="flex min-w-0 flex-1 flex-col gap-4 sm:border-l sm:border-border sm:pl-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-content-subtle">
+          <span className="text-sm font-semibold text-brand-700">
             Câu {index + 1}/{total}
           </span>
           <Badge tone={DOMAIN_TONE[question.domain]}>{DOMAIN_LABEL[question.domain]}</Badge>
@@ -71,19 +73,21 @@ export function QuestionPanel({
         {/* key để câu mới hiện lên lại mỗi lần chuyển câu. */}
         <h2
           key={question.id}
-          className="mt-3 animate-rise-in text-xl font-semibold text-balance text-content"
+          className="animate-rise-in text-xl font-semibold text-balance text-content sm:text-2xl"
         >
           {question.content}
         </h2>
 
-        <div className="mt-4">
+        <div>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className={isOver ? 'text-warning-700' : 'text-content-muted'}>
+            <span className={isOver || isNear ? 'text-warning-700' : 'text-content-muted'}>
               {!hasSuggestion
                 ? 'Thời gian trả lời'
                 : isOver
                   ? 'Đã quá thời gian gợi ý'
-                  : 'Thời gian gợi ý'}
+                  : isNear
+                    ? 'Sắp hết thời gian gợi ý'
+                    : 'Thời gian gợi ý'}
             </span>
             <span
               className={cn(

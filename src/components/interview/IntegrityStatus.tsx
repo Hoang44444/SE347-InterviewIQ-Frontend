@@ -9,25 +9,46 @@ export interface IntegrityStatusProps {
   detectorState: FaceDetectorState
 }
 
+const DETECTOR_LABEL: Record<FaceDetectorState, string> = {
+  idle: 'Đang giám sát',
+  loading: 'Đang tải nhận diện khuôn mặt…',
+  unavailable: 'Chỉ ghi nhận rời tab và thoát toàn màn hình',
+  ready: 'Đang giám sát',
+}
+
 /** Báo cho người dùng biết hệ thống đang giám sát và đang thấy gì, để họ tự chỉnh lại. */
 export function IntegrityStatus({
   activeTypes,
   violationCount,
   detectorState,
 }: IntegrityStatusProps) {
+  const hasAlert = activeTypes.length > 0
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 text-sm text-content-muted">
-        <span>
-          {detectorState === 'loading'
-            ? 'Đang tải bộ nhận diện khuôn mặt…'
-            : detectorState === 'unavailable'
-              ? 'Không bật được nhận diện khuôn mặt, vẫn ghi nhận rời tab và thoát toàn màn hình.'
-              : 'Hệ thống đang ghi nhận các tín hiệu bất thường để người xem xét.'}
-        </span>
+        <span
+          aria-hidden
+          className={
+            hasAlert
+              ? 'size-2 shrink-0 animate-pulse rounded-full bg-warning-600'
+              : detectorState === 'unavailable'
+                ? 'size-2 shrink-0 rounded-full bg-border-strong'
+                : 'size-2 shrink-0 rounded-full bg-success-600'
+          }
+        />
+        <span className="font-medium text-content">{DETECTOR_LABEL[detectorState]}</span>
         {violationCount > 0 && <Badge tone="warning">{violationCount} lần vi phạm</Badge>}
       </div>
-      {activeTypes.length > 0 && (
+      <details className="group text-xs text-content-subtle">
+        <summary className="cursor-pointer rounded-control py-1 select-none hover:text-content-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+          Hệ thống ghi nhận gì?
+        </summary>
+        <p className="mt-1 animate-menu-in">
+          Hệ thống đang ghi nhận các tín hiệu bất thường để người xem xét. Hình camera được phân
+          tích ngay trên máy bạn, chỉ loại và thời điểm cảnh báo được lưu.
+        </p>
+      </details>
+      {hasAlert && (
         <ul
           role="status"
           aria-live="polite"

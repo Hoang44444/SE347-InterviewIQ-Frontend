@@ -11,19 +11,33 @@ const PADDING_CLASS = {
   xl: 'p-(--space-xl)',
 } as const
 
+/* card: thẻ thường. panel: khối lớn của một màn hình làm việc, cùng bo góc với modal. */
+const RADIUS_CLASS = {
+  card: 'rounded-card',
+  panel: 'rounded-panel',
+} as const
+
 export interface CardProps {
   padding?: keyof typeof PADDING_CLASS
+  radius?: keyof typeof RADIUS_CLASS
   /** Thêm hiệu ứng hover khi cả thẻ là một liên kết bấm được. */
   interactive?: boolean
   className?: string
   children: ReactNode
 }
 
-export function Card({ padding = 'md', interactive = false, className, children }: CardProps) {
+export function Card({
+  padding = 'md',
+  radius = 'card',
+  interactive = false,
+  className,
+  children,
+}: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-card border border-border bg-surface shadow-card',
+        'border border-border bg-surface shadow-card',
+        RADIUS_CLASS[radius],
         PADDING_CLASS[padding],
         interactive && 'transition hover:border-brand-400 hover:shadow-popover',
         className,
