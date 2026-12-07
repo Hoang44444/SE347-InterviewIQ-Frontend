@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { CreateInterviewModal } from '@/components/interview/CreateInterviewModal'
+import {
+  DeleteInterviewDialog,
+  type DeleteInterviewTarget,
+} from '@/components/interview/DeleteInterviewDialog'
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner, Stack } from '@/components/ui'
+import { isDeletable } from '@/constants/history'
 import { SESSION_STATUS_LABEL, SESSION_STATUS_TONE } from '@/constants/interview'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useStartInterviewSession } from '@/hooks/useStartInterviewSession'
@@ -27,6 +32,7 @@ export function InterviewListPage() {
   const [loadError, setLoadError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<DeleteInterviewTarget | null>(null)
   const requestRef = useRef(0)
 
   const loadPage = useCallback(() => {
@@ -83,6 +89,16 @@ export function InterviewListPage() {
     setIsLoading(true)
     setLoadError('')
     setPageNumber(nextPage)
+  }
+
+  /** Phòng cuối của trang sau đã biến mất thì lùi một trang, còn lại tải lại tại chỗ. */
+  function refreshAfterDelete(isGone: boolean) {
+    if (isGone && page?.items.length === 1 && page.currentPage > 1) {
+      changePage(page.currentPage - 1)
+    } else {
+      setIsLoading(true)
+      void start.retryLoad()
+    }
   }
 
   const items = page?.items ?? []
@@ -164,17 +180,36 @@ export function InterviewListPage() {
                   <p className="text-sm text-content-subtle">
                     {session.totalQuestion} câu hỏi &middot; {formatDate(session.createdAt)}
                   </p>
-                  {session.status === 'CREATED' && (
-                    <Button
-                      className="self-start"
-                      onClick={() => void start.start(session)}
-                      disabled={
-                        start.isLocked || !!loadError || !isSessionId(session.sessionPublicId)
-                      }
-                      isLoading={start.startingId === session.sessionPublicId}
-                    >
-                      Bắt đầu
-                    </Button>
+                  {(session.status === 'CREATED' || isDeletable(session.status)) && (
+                    <div className="flex items-center gap-2">
+                      {session.status === 'CREATED' && (
+                        <Button
+                          onClick={() => void start.start(session)}
+                          disabled={
+                            start.isLocked || !!loadError || !isSessionId(session.sessionPublicId)
+                          }
+                          isLoading={start.startingId === session.sessionPublicId}
+                        >
+                          Bắt đầu
+                        </Button>
+                      )}
+                      {isDeletable(session.status) && (
+                        <Button
+                          variant="ghost"
+                          className="ml-auto"
+                          aria-label={`Xoá ${session.title || 'Phòng phỏng vấn'}`}
+                          disabled={start.isLocked || !!loadError}
+                          onClick={() =>
+                            setPendingDelete({
+                              id: session.sessionPublicId,
+                              title: session.title || 'Phòng phỏng vấn',
+                            })
+                          }
+                        >
+                          Xoá
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </Stack>
               </Card>
@@ -208,6 +243,11 @@ export function InterviewListPage() {
           </Stack>
         </nav>
       )}
+      <DeleteInterviewDialog
+        target={pendingDelete}
+        onClose={() => setPendingDelete(null)}
+        onSettled={refreshAfterDelete}
+      />
       {isModalOpen && (
         <CreateInterviewModal onClose={() => setIsModalOpen(false)} onCreated={handleCreated} />
       )}

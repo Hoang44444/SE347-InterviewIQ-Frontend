@@ -81,6 +81,21 @@ export function useInterviewHistory() {
     setReloadToken((token) => token + 1)
   }, [])
 
+  /**
+   * Đồng bộ danh sách sau một lần xoá. Buổi cuối của trang sau đã biến mất thì
+   * lùi một trang để không đứng ở trang rỗng.
+   */
+  const refreshAfterDelete = useCallback(
+    (isGone: boolean) => {
+      if (isGone && page?.items.length === 1 && page.currentPage > 1) {
+        changePage(page.currentPage - 1)
+      } else {
+        reload()
+      }
+    },
+    [page, changePage, reload],
+  )
+
   return {
     items: page?.items ?? [],
     page,
@@ -92,5 +107,6 @@ export function useInterviewHistory() {
     clearFilter,
     changePage,
     reload,
+    refreshAfterDelete,
   }
 }

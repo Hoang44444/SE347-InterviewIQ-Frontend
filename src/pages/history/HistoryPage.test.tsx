@@ -7,6 +7,7 @@ import { HistoryPage } from './HistoryPage'
 
 import { STORAGE_KEYS } from '@/constants'
 import { HISTORY_PAGE_SIZE } from '@/constants/history'
+import { ToastProvider } from '@/contexts/ToastProvider'
 import { apiClient } from '@/services/apiClient'
 import type { PageResult } from '@/types/api'
 import type { InterviewHistoryItem } from '@/types/history'
@@ -81,9 +82,11 @@ function setup(respond: (params: Record<string, unknown>) => InterviewHistoryIte
   }
 
   render(
-    <MemoryRouter>
-      <HistoryPage />
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter>
+        <HistoryPage />
+      </MemoryRouter>
+    </ToastProvider>,
   )
   return calls
 }

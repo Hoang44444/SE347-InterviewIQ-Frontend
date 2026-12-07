@@ -91,4 +91,12 @@ export const interviewHistoryService = {
     )
     return data.data
   },
+
+  /**
+   * Xoá mềm một buổi phỏng vấn, không khôi phục được. Backend trả 409 khi buổi
+   * đang diễn ra hoặc đang chấm, 404 khi đã xoá hoặc không phải của mình.
+   */
+  async remove(id: string): Promise<void> {
+    await apiClient.delete<ApiSuccessResponse<null>>(`/interviews/${encodeURIComponent(id)}`)
+  },
 }
