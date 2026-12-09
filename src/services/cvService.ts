@@ -167,6 +167,17 @@ export const cvService = {
   },
 
   /**
+   * Link xem file PDF, backend ký và chỉ sống vài phút nên xin ngay lúc cần, không lưu lại.
+   * `fileUrl` của CV không mở được: Cloudinary chặn phát PDF qua link công khai (401).
+   */
+  async getFileUrl(publicId: string): Promise<string> {
+    const { data } = await apiClient.get<ApiSuccessResponse<{ url: string }>>(
+      `/cvs/${encodeURIComponent(publicId)}/file-url`,
+    )
+    return data.data.url
+  },
+
+  /**
    * Nhờ backend đọc PDF và điền parsedData. Phân tích hỏng vẫn trả 200 với parseStatus
    * FAILED; 404 = không phải CV của mình, 409 = đã phân tích hoặc đang được phân tích.
    */
