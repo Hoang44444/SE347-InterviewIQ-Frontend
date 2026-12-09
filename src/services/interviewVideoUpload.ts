@@ -27,6 +27,7 @@ export async function uploadInterviewVideo(
   form.append('public_id', params.cloudinaryPublicId)
   form.append('allowed_formats', params.allowedFormats)
   form.append('overwrite', String(params.overwrite))
+  if (params.assetFolder) form.append('asset_folder', params.assetFolder)
   const response = await fetch(params.uploadUrl, {
     method: 'POST',
     body: form,

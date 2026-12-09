@@ -97,6 +97,8 @@ export interface InterviewRecordingSignedParams {
   allowedFormats: string
   overwrite: false
   maxFileSizeBytes: number
+  /** Nằm trong chữ ký nên phải gửi lại cho Cloudinary; backend cũ không trả field này. */
+  assetFolder?: string
 }
 
 export interface SaveAnswerPayload {
