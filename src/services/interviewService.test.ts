@@ -226,6 +226,23 @@ test('uploads video with all signed fields, matching file extension and no beare
   }
 })
 
+test('sends asset_folder when the signature includes one', async () => {
+  const fetcher = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ public_id: signedParams.cloudinaryPublicId }),
+  })
+  vi.stubGlobal('fetch', fetcher)
+  const blob = new Blob(['video'], { type: 'video/webm' })
+
+  await interviewService.uploadAnswerVideo(
+    { ...signedParams, assetFolder: 'InterviewIQ/video' },
+    { questionId: 'one', blob, mimeType: blob.type, durationSeconds: 1, url: 'blob:test' },
+  )
+
+  const form = fetcher.mock.lastCall![1].body as FormData
+  expect(form.get('asset_folder')).toBe('InterviewIQ/video')
+})
+
 test.each([
   new Blob([], { type: 'video/webm' }),
   new Blob(['video'], { type: 'audio/webm' }),
