@@ -153,6 +153,25 @@ export function CvPage() {
     setIsDeleting(false)
   }, [selectedId, cvs, details, toast])
 
+  async function viewSelectedFile() {
+    if (!selectedId) return
+    // Mở tab ngay trong lúc click: gọi window.open sau `await` sẽ bị trình duyệt chặn popup.
+    const tab = window.open('', '_blank')
+    if (!tab) {
+      toast.error('Trình duyệt đã chặn tab mới', 'Cho phép popup cho trang này rồi bấm lại.')
+      return
+    }
+    // Trang mở trong tab mới không được phép điều khiển ngược lại tab này.
+    tab.opener = null
+
+    try {
+      tab.location.replace(await cvService.getFileUrl(selectedId))
+    } catch (cause) {
+      tab.close()
+      toast.error('Không mở được file', (cause as ApiError).message || 'Hãy thử lại')
+    }
+  }
+
   function askDelete() {
     setDeleteError('')
     setConfirm('delete')
@@ -239,6 +258,7 @@ export function CvPage() {
               isParsing={!!selectedId && parsing.has(selectedId)}
               failureReason={selectedId ? failureReasons[selectedId] : undefined}
               isBusy={upload.isUploading || isDeleting}
+              onViewFile={() => void viewSelectedFile()}
               onReplace={askReplace}
               onDelete={askDelete}
               onRetry={() => {

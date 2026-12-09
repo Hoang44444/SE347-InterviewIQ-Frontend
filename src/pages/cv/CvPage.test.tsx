@@ -93,7 +93,7 @@ test('lists the CVs and opens the active one with its parsed data', async () => 
   expect(screen.getByText('CV chính')).toBeInTheDocument()
   expect(screen.getByText('Frontend developer 2 năm kinh nghiệm.')).toBeInTheDocument()
   expect(screen.getByText('07/2024 – Hiện tại')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Xem file' })).toHaveAttribute('href', original.fileUrl)
+  expect(screen.getByRole('button', { name: 'Xem file' })).toBeInTheDocument()
 })
 
 test('selecting a failed CV shows the failure message', async () => {
@@ -502,4 +502,61 @@ test('a replace that is refused shows the backend message and keeps the CV', asy
 
   expect(await screen.findByText(/vừa bị thay đổi/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'cv-chinh.pdf' })).toBeInTheDocument()
+})
+
+/** Tab giả mà window.open trả về, để xem trang đã lái nó đi đâu. */
+function mockNewTab() {
+  const tab = { opener: window as unknown, location: { replace: vi.fn() }, close: vi.fn() }
+  const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
+  return { tab, open }
+}
+
+test('"Xem file" opens a tab at once, then sends it to the signed link', async () => {
+  mockApi([original])
+  const { tab, open } = mockNewTab()
+  let resolveUrl: (url: string) => void = () => {}
+  const getFileUrl = vi
+    .spyOn(cvService, 'getFileUrl')
+    .mockReturnValue(new Promise((resolve) => (resolveUrl = resolve)))
+  renderPage()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Xem file' }))
+
+  // Tab phải mở ngay trong lúc click, trước khi backend trả lời.
+  expect(open).toHaveBeenCalledWith('', '_blank')
+  expect(tab.opener).toBeNull()
+  expect(tab.location.replace).not.toHaveBeenCalled()
+  expect(getFileUrl).toHaveBeenCalledWith(original.publicId)
+
+  await act(async () => resolveUrl('https://api.cloudinary.com/download?signature=abc'))
+
+  expect(tab.location.replace).toHaveBeenCalledWith(
+    'https://api.cloudinary.com/download?signature=abc',
+  )
+  expect(tab.close).not.toHaveBeenCalled()
+})
+
+test('"Xem file" closes the empty tab and says why when no link can be made', async () => {
+  mockApi([original])
+  const { tab } = mockNewTab()
+  vi.spyOn(cvService, 'getFileUrl').mockRejectedValue({ status: 404, message: 'CV not found' })
+  renderPage()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Xem file' }))
+
+  expect(await screen.findByText('Không mở được file')).toBeInTheDocument()
+  expect(tab.close).toHaveBeenCalled()
+  expect(tab.location.replace).not.toHaveBeenCalled()
+})
+
+test('"Xem file" explains a blocked popup and does not ask for a link', async () => {
+  mockApi([original])
+  vi.spyOn(window, 'open').mockReturnValue(null)
+  const getFileUrl = vi.spyOn(cvService, 'getFileUrl')
+  renderPage()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Xem file' }))
+
+  expect(await screen.findByText('Trình duyệt đã chặn tab mới')).toBeInTheDocument()
+  expect(getFileUrl).not.toHaveBeenCalled()
 })
