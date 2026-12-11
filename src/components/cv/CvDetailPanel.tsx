@@ -26,6 +26,7 @@ export interface CvDetailPanelProps {
   isBusy: boolean
   onRetry: () => void
   onParse: () => void
+  onViewFile: () => void
   onReplace: () => void
   onDelete: () => void
   /** Hỏi lại trạng thái thật khi CV đang PROCESSING mà không phải do trang này gọi. */
@@ -118,6 +119,7 @@ export function CvDetailPanel({
   isBusy,
   onRetry,
   onParse,
+  onViewFile,
   onReplace,
   onDelete,
   onRefresh,
@@ -172,15 +174,9 @@ export function CvDetailPanel({
               Chỉnh sửa
             </Button>
           )}
-          {/* fileUrl đã được backend kiểm tra là file trong thư mục cvs/ của Cloudinary mình. */}
-          <a
-            href={cv.fileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-control bg-surface px-3 text-sm font-medium text-content ring-1 ring-border-strong transition hover:bg-surface-muted"
-          >
+          <Button variant="secondary" size="sm" onClick={onViewFile}>
             Xem file
-          </a>
+          </Button>
           <Button variant="secondary" size="sm" onClick={onReplace} disabled={isBusy || isParsing}>
             Thay file
           </Button>

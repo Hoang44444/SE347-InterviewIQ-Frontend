@@ -120,3 +120,11 @@ test('upload keeps the backend message for a duplicate file (409)', async () => 
     message: 'This file has already been saved',
   })
 })
+
+test('getFileUrl asks GET /cvs/:id/file-url and returns the link', async () => {
+  const requests = mockBackend(200, { data: { url: 'https://signed.example/view' } })
+
+  await expect(cvService.getFileUrl(cvId)).resolves.toBe('https://signed.example/view')
+  expect(requests[0].method).toBe('get')
+  expect(requests[0].url).toBe(`/cvs/${cvId}/file-url`)
+})
