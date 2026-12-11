@@ -83,3 +83,13 @@ export const DIFFICULTY_TONE: Record<QuestionDifficulty, NonNullable<BadgeProps[
 
 /** Khoá localStorage nhớ mốc bắt đầu đồng hồ của một phiên, để tải lại trang không về 0. */
 export const roomClockKey = (sessionPublicId: string) => `interviewiq:room_clock:${sessionPublicId}`
+
+/**
+ * Dữ liệu và giám sát trong lúc phỏng vấn. Trang chủ và phòng chờ dùng chung để
+ * điều nói trước khi đăng ký luôn khớp với điều nói trước khi bắt đầu.
+ */
+export const PRIVACY_NOTES = [
+  'Khi đang ghi, trình duyệt chép lời bạn nói vào ô trả lời. Một số trình duyệt như Chrome gửi âm thanh tới máy chủ của hãng để làm việc này.',
+  'Trong lúc phỏng vấn, hệ thống ghi nhận rời tab, thoát toàn màn hình và phân tích hình camera ngay trên máy bạn (không có mặt, nhiều người, nhìn đi chỗ khác) để người xem xét. Hình không bị gửi đi để phân tích; chỉ loại và thời điểm cảnh báo được lưu vào lịch sử của bạn.',
+  'Máy bạn cũng tính một bản tóm tắt nét mặt cho mỗi câu (tỉ lệ thời gian tích cực, bình thản, ngạc nhiên và mức nhìn đi chỗ khác) gửi kèm câu trả lời để hỗ trợ chấm điểm sự tự tin. Chỉ có các con số, không có hình ảnh; đây chỉ là tín hiệu tham khảo.',
+]
