@@ -64,10 +64,11 @@ export function Navbar({ brand, brandTo, items = [], actions, variant = 'solid' 
       )}
     >
       <Container>
-        <div className="flex h-16 items-center gap-4 xl:gap-6">
+        {/* Cho xuống dòng để cỡ chữ phóng to trên điện thoại không đẩy trang cuộn ngang. */}
+        <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 py-2 xl:gap-x-6">
           <Link
             to={brandTo}
-            className="flex shrink-0 rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
+            className="flex min-h-11 shrink-0 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
           >
             {brand}
           </Link>

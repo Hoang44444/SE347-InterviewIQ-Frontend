@@ -133,9 +133,8 @@
    */
   --animate-key-breathe: key-breathe 24s ease-in-out infinite alternate;
   --animate-beam-sway: beam-sway 28s ease-in-out infinite alternate;
-  /* Hiệu ứng khi rê chuột ở trang chủ: thanh điểm, đường tiến bộ. */
-  --animate-grow-x: grow-x 0.7s var(--ease-out-soft) both;
-  --animate-draw: draw 0.9s var(--ease-out-soft) both;
+  /* Từng chữ hiện ra khi người phỏng vấn AI đặt câu hỏi ở trang chủ. */
+  --animate-word-in: word-in 0.3s var(--ease-out-soft) both;
   /*
    * Nhân vật AI. Chuyển động lặp chỉ giữ những gì có nghĩa và đủ nhẹ để không
    * kéo mắt khi đang trả lời: chớp mắt thưa, gật gù khi đang nghe, vẫy tay khi chào.
@@ -247,22 +246,12 @@
     }
   }
 
-  @keyframes grow-x {
+  @keyframes word-in {
     from {
-      transform: scaleX(0);
+      opacity: 0;
     }
     to {
-      transform: scaleX(1);
-    }
-  }
-
-  /* Dùng với path có pathLength="1" và stroke-dasharray: 1. */
-  @keyframes draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
+      opacity: 1;
     }
   }
 

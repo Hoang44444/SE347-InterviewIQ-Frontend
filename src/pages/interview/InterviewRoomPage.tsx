@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { AiMascot, type AiMascotMood } from '@/components/brand/AiMascot'
+import { CheckNote } from '@/components/interview/CheckNote'
 import { InterviewSessionRoom } from '@/components/interview/InterviewSessionRoom'
 import {
   DeviceCheck,
@@ -34,7 +35,7 @@ import { useEmotionCollector } from '@/hooks/useEmotionCollector'
 import { useIntegrityMonitor } from '@/hooks/useIntegrityMonitor'
 import { useInterviewRecorder } from '@/hooks/useInterviewRecorder'
 import { useToast } from '@/hooks/useToast'
-import { roomClockKey } from '@/constants/interview'
+import { PRIVACY_NOTES, roomClockKey } from '@/constants/interview'
 import { ROUTES } from '@/routes/paths'
 import { interviewService } from '@/services/interviewService'
 import type { ApiError } from '@/types/api'
@@ -55,28 +56,6 @@ const LOBBY_NOTES = [
   'Đồng hồ chỉ bắt đầu chạy khi bạn bấm Bắt đầu phỏng vấn.',
   'Bản ghi chưa nộp sẽ mất nếu tải lại hoặc rời trang.',
 ]
-
-/* Phần dài về dữ liệu và giám sát: gấp lại cho phòng chờ gọn, người dùng mở ra đọc khi cần. */
-const PRIVACY_NOTES = [
-  'Khi đang ghi, trình duyệt chép lời bạn nói vào ô trả lời. Một số trình duyệt như Chrome gửi âm thanh tới máy chủ của hãng để làm việc này.',
-  'Trong lúc phỏng vấn, hệ thống ghi nhận rời tab, thoát toàn màn hình và phân tích hình camera ngay trên máy bạn (không có mặt, nhiều người, nhìn đi chỗ khác) để người xem xét. Hình không bị gửi đi để phân tích; chỉ loại và thời điểm cảnh báo được lưu vào lịch sử của bạn.',
-  'Máy bạn cũng tính một bản tóm tắt nét mặt cho mỗi câu (tỉ lệ thời gian tích cực, bình thản, ngạc nhiên và mức nhìn đi chỗ khác) gửi kèm câu trả lời để hỗ trợ chấm điểm sự tự tin. Chỉ có các con số, không có hình ảnh; đây chỉ là tín hiệu tham khảo.',
-]
-
-function LobbyNote({ children }: { children: ReactNode }) {
-  return (
-    <li className="flex gap-2">
-      <svg
-        aria-hidden
-        viewBox="0 0 20 20"
-        className="mt-0.5 size-4 shrink-0 fill-none stroke-brand-600 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
-      >
-        <path d="M4 10.5l4 4 8-9" />
-      </svg>
-      {children}
-    </li>
-  )
-}
 
 /**
  * Mốc đồng hồ để làm tiếp một phiên: ưu tiên mốc đã nhớ trên máy này. Máy khác (hoặc
@@ -786,7 +765,7 @@ export function InterviewRoom({
 
                 <ul className="flex flex-col gap-3 text-sm text-content-muted">
                   {LOBBY_NOTES.map((note) => (
-                    <LobbyNote key={note}>{note}</LobbyNote>
+                    <CheckNote key={note}>{note}</CheckNote>
                   ))}
                 </ul>
 
@@ -803,7 +782,7 @@ export function InterviewRoom({
                   </summary>
                   <ul className="mt-3 flex animate-menu-in flex-col gap-3 text-sm text-content-muted">
                     {PRIVACY_NOTES.map((note) => (
-                      <LobbyNote key={note}>{note}</LobbyNote>
+                      <CheckNote key={note}>{note}</CheckNote>
                     ))}
                   </ul>
                 </details>
