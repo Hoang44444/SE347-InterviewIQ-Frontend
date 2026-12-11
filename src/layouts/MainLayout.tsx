@@ -9,12 +9,12 @@ import {
   Modal,
   Navbar,
   StudioBackdrop,
+  TransitionLink,
   type NavItem,
 } from '@/components/ui'
 import { APP_NAME } from '@/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { useViewTransitionNavigate } from '@/hooks/useViewTransitionNavigate'
 import { ROUTES } from '@/routes/paths'
 
 const NAV_ITEMS: NavItem[] = [
@@ -31,7 +31,6 @@ export function MainLayout() {
   const { isAuthenticated, user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const navigateWithTransition = useViewTransitionNavigate()
   // Phòng phỏng vấn cần vừa một màn hình: bỏ chân trang và thu bớt đệm để khỏi phải cuộn.
   const isRoom =
     pathname === ROUTES.devInterviewRoom || matchPath('/interviews/:id', pathname) !== null
@@ -91,9 +90,13 @@ export function MainLayout() {
               </Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => navigateWithTransition(ROUTES.login)}>
+            // Link chữ để không tranh với nút đăng ký, là hành động chính của khách.
+            <TransitionLink
+              to={ROUTES.login}
+              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold whitespace-nowrap text-brand-700 transition hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
               Đăng nhập
-            </Button>
+            </TransitionLink>
           )
         }
       />

@@ -8,6 +8,12 @@ import { cn } from '@/utils/cn'
  */
 let hasLitUp = false
 
+/*
+ * Trang chủ có nhiều chữ để đọc: đèn và bụi sáng chỉ chuyển động lúc mới vào rồi
+ * đứng yên, để không có gì tự chạy quá 5 giây cạnh nội dung (WCAG 2.2.2).
+ */
+const STAGE_SETTLE_MS = 4500
+
 /**
  * Mức độ của nền studio:
  *  - stage: trang chủ, đủ đèn chính, 3 luồng sáng, bụi sáng và bokeh, dịch theo chuột
@@ -92,10 +98,18 @@ export function StudioBackdrop({ light = 'stage' }: StudioBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const settings = SETTINGS[light]
   const hasMotes = settings.motes > 0
+  const [hasSettled, setHasSettled] = useState(false)
+  const playState = light === 'stage' && hasSettled ? 'paused' : undefined
 
   useEffect(() => {
     hasLitUp = true
   }, [])
+
+  useEffect(() => {
+    if (light !== 'stage') return
+    const timer = window.setTimeout(() => setHasSettled(true), STAGE_SETTLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [light])
 
   /*
    * Một vòng requestAnimationFrame duy nhất lo cả hai việc: làm mượt vị trí chuột
@@ -191,6 +205,7 @@ export function StudioBackdrop({ light = 'stage' }: StudioBackdropProps) {
 
     let frame = 0
     let last = performance.now()
+    const settleAt = light === 'stage' ? last + STAGE_SETTLE_MS : Infinity
     function tick(now: number) {
       // Kẹp dt để quay lại tab sau một lúc lâu không làm hạt nhảy cóc.
       const dt = Math.min(0.05, (now - last) / 1000)
@@ -199,31 +214,41 @@ export function StudioBackdrop({ light = 'stage' }: StudioBackdropProps) {
       const ease = Math.min(1, dt * 3)
       const nextX = smooth.x + (pointer.x - smooth.x) * ease
       const nextY = smooth.y + (pointer.y - smooth.y) * ease
-      if (Math.abs(nextX - smooth.x) > 0.0005 || Math.abs(nextY - smooth.y) > 0.0005) {
+      const hasParallax = Math.abs(nextX - smooth.x) > 0.0005 || Math.abs(nextY - smooth.y) > 0.0005
+      if (hasParallax) {
         backdrop.style.setProperty('--parallax-x', nextX.toFixed(3))
         backdrop.style.setProperty('--parallax-y', nextY.toFixed(3))
       }
       smooth.x = nextX
       smooth.y = nextY
 
-      const seconds = now / 1000
-      for (const particle of particles) {
-        const { mote } = particle
-        mote.y -= mote.speed * dt
-        mote.x += Math.sin(seconds * 0.4 + mote.phase) * 6 * dt
-        if (mote.y < -mote.r * 2) particle.mote = spawn(particle.isBokeh, false)
+      // Đứng yên rồi thì chỉ vẽ lại khi người dùng di chuột (parallax).
+      const isDrifting = now < settleAt
+      const seconds = Math.min(now, settleAt) / 1000
+      if (isDrifting) {
+        for (const particle of particles) {
+          const { mote } = particle
+          mote.y -= mote.speed * dt
+          mote.x += Math.sin(seconds * 0.4 + mote.phase) * 6 * dt
+          if (mote.y < -mote.r * 2) particle.mote = spawn(particle.isBokeh, false)
+        }
       }
-      draw(seconds, smooth.x, smooth.y)
+      if (isDrifting || hasParallax) draw(seconds, smooth.x, smooth.y)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
 
     window.addEventListener('pointermove', handlePointerMove)
-    window.addEventListener('resize', resize)
+    // Đổi kích thước là canvas bị xoá trắng nên phải vẽ lại, kể cả khi đã đứng yên.
+    function handleResize() {
+      resize()
+      draw(Math.min(performance.now(), settleAt) / 1000, smooth.x, smooth.y)
+    }
+    window.addEventListener('resize', handleResize)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', handleResize)
     }
   }, [light])
 
@@ -254,6 +279,7 @@ export function StudioBackdrop({ light = 'stage' }: StudioBackdropProps) {
           )}
           style={{
             translate: 'calc(var(--parallax-x, 0) * 10px) calc(var(--parallax-y, 0) * 6px)',
+            animationPlayState: playState,
           }}
         />
       </div>
@@ -270,6 +296,7 @@ export function StudioBackdrop({ light = 'stage' }: StudioBackdropProps) {
               translate: `calc(var(--parallax-x, 0) * ${-14 * beam.depth}px) 0`,
               animationDuration: beam.duration,
               animationDelay: beam.delay,
+              animationPlayState: playState,
               '--beam-angle': `${beam.angle}deg`,
               '--beam-spread': `${beam.spread}deg`,
             } as CSSProperties
