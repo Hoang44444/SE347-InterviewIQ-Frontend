@@ -38,7 +38,7 @@ export function LeaveRoomGuard({
       title="Rời phòng phỏng vấn?"
       description={
         pendingUploads > 0
-          ? `Còn ${pendingUploads} video chưa tải xong. Rời phòng bây giờ thì câu đó không được lưu. Câu đã lưu vẫn được giữ.`
+          ? `Còn ${pendingUploads} video chưa tải xong. Rời phòng bây giờ thì ${pendingUploads > 1 ? 'các câu đó' : 'câu đó'} không được lưu. Câu đã lưu vẫn được giữ.`
           : 'Bản ghi chưa nộp và phần đang gõ sẽ mất. Câu đã nộp vẫn được giữ.'
       }
       size="sm"

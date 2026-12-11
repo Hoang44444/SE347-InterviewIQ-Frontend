@@ -18,6 +18,7 @@ import {
 } from '@/components/interview'
 import {
   Button,
+  buttonClass,
   Card,
   EmptyState,
   Modal,
@@ -126,6 +127,7 @@ export function InterviewRoom({
   const [isCelebrating, setIsCelebrating] = useState(false)
   const celebrateTimerRef = useRef(0)
   const sideRef = useRef<HTMLDivElement>(null)
+  const roomRef = useRef<HTMLDivElement>(null)
   const { clock, elapsed } = useInterviewClock(isStarted)
   const sessionSubmission = useSessionSubmission(id, service, clock)
   const { timing: sessionTiming, submission, isSubmitting } = sessionSubmission
@@ -140,14 +142,15 @@ export function InterviewRoom({
     }
   }, [])
 
-  // Nút Bắt đầu vừa bấm đã biến mất: chuyển focus sang câu hỏi để không rơi về đầu trang.
+  // Bắt đầu hay chuyển câu (kể cả quay lại câu 1) thì đưa focus về khối câu hỏi: nút vừa bấm
+  // có thể đã biến mất, và trình đọc màn hình cần biết nội dung đã đổi.
   useEffect(() => {
-    if (isStarted) sideRef.current?.focus()
-  }, [isStarted])
-
-  // Sang câu mới thì đưa focus về khối câu hỏi để người dùng bàn phím và trình đọc màn hình biết.
-  useEffect(() => {
-    if (isStarted && currentIndex > 0) sideRef.current?.focus()
+    if (!isStarted) return
+    // Màn hẹp: khối câu hỏi dính dưới navbar nên focus() không cuộn, và nó che mất camera.
+    // Cuộn về đầu phòng để camera nằm ngay dưới câu hỏi.
+    if (window.matchMedia?.('(width < 64rem)').matches)
+      roomRef.current?.scrollIntoView?.({ block: 'start' })
+    sideRef.current?.focus()
   }, [currentIndex, isStarted])
 
   useDocumentTitle(interview ? interview.title : 'Phòng phỏng vấn')
@@ -469,8 +472,8 @@ export function InterviewRoom({
         </p>
         <Stack direction="row" gap="sm">
           <Button onClick={handleRetry}>Thử lại</Button>
-          <Link to={ROUTES.interviews}>
-            <Button variant="secondary">Về danh sách</Button>
+          <Link to={ROUTES.interviews} className={buttonClass({ variant: 'secondary' })}>
+            Về danh sách
           </Link>
         </Stack>
       </Stack>
@@ -485,8 +488,8 @@ export function InterviewRoom({
           title="Buổi này chưa có câu hỏi nào"
           description="Phòng hiện chưa có câu hỏi để bắt đầu phỏng vấn."
           action={
-            <Link to={ROUTES.interviews}>
-              <Button variant="secondary">Về danh sách</Button>
+            <Link to={ROUTES.interviews} className={buttonClass({ variant: 'secondary' })}>
+              Về danh sách
             </Link>
           }
         />
@@ -547,7 +550,8 @@ export function InterviewRoom({
             )}
             {submission && (
               <>
-                <p role="status">
+                {/* Tiêu đề trang và các bước đã cho thấy trạng thái; dòng này để trình đọc màn hình báo khi nó đổi. */}
+                <p role="status" className="sr-only">
                   {scoring.job?.status === 'COMPLETED'
                     ? 'Đã chấm điểm xong'
                     : scoring.job?.status === 'FAILED'
@@ -562,7 +566,7 @@ export function InterviewRoom({
                       </p>
                       <Link
                         to={ROUTES.historyDetail(id)}
-                        className="inline-flex h-10 items-center justify-center self-start rounded-control bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                        className={buttonClass({ className: 'self-start' })}
                       >
                         Xem kết quả chi tiết
                       </Link>
@@ -573,9 +577,15 @@ export function InterviewRoom({
                       vào lịch sử.
                     </p>
                   )
+                ) : scoring.job?.status === 'FAILED' ? (
+                  <p className="text-sm text-content-muted">
+                    Câu trả lời của bạn đã được lưu, nhưng hệ thống chưa chấm được bài này.
+                  </p>
                 ) : (
-                  <p className="text-sm text-content-subtle">
-                    Theo dõi tiến độ chấm điểm cho bài đã nộp.
+                  <p className="text-sm text-content-muted">
+                    Việc chấm điểm thường mất vài phút.
+                    {isSessionId(id) &&
+                      ' Bạn có thể rời trang và xem kết quả sau trong Lịch sử phỏng vấn.'}
                   </p>
                 )}
                 {scoring.error && (
@@ -620,8 +630,9 @@ export function InterviewRoom({
           </dl>
 
           <Stack direction="row" gap="sm" className="mt-8">
-            <Link to={ROUTES.interviews}>
-              <Button>Về danh sách</Button>
+            {/* Nút phụ: hành động chính của màn này là xem kết quả ở thẻ trên. */}
+            <Link to={ROUTES.interviews} className={buttonClass({ variant: 'secondary' })}>
+              Về danh sách
             </Link>
           </Stack>
         </Card>
@@ -729,6 +740,46 @@ export function InterviewRoom({
           ? 'Tốt lắm! Sang câu tiếp theo nhé.'
           : 'Đọc kỹ câu hỏi, bấm Bắt đầu ghi khi bạn sẵn sàng.'
 
+  const camera = (
+    <InterviewRecorder
+      // Cùng key ở cả hai vị trí để React giữ nguyên khung camera khi nó đổi chỗ.
+      key="camera"
+      recorder={recorder}
+      phase={isStarted ? 'room' : 'lobby'}
+      questionId={currentQuestion.id}
+      questionNumber={currentIndex + 1}
+      // Ở phòng chờ câu đang mở có thể đã nộp (vào lại phòng) mà vẫn cần bật camera.
+      disabled={isBusy || (isStarted && isSent) || answerSubmission.blocked}
+      className={cn('min-w-0 lg:col-start-1', isStarted ? 'lg:row-start-2' : 'lg:row-start-1')}
+      actions={
+        isStarted ? (
+          <Button
+            size="lg"
+            variant={hasVideo ? 'primary' : 'secondary'}
+            onClick={handleSave}
+            aria-keyshortcuts="Control+Enter"
+            isLoading={isFinalizing}
+            disabled={isBusy || isPermissionPending || isSent || answerSubmission.blocked}
+          >
+            {isAnswered
+              ? 'Đã nộp câu trả lời'
+              : isSent
+                ? 'Đang tải câu trả lời'
+                : saveStatus || (uploads[currentQuestion.id] ? 'Thử lưu lại' : 'Nộp câu trả lời')}
+            {!isSent && !isFinalizing && (
+              <kbd
+                aria-hidden
+                className="hidden rounded-control bg-current/15 px-1.5 py-0.5 font-sans text-xs font-medium sm:inline"
+              >
+                Ctrl ⏎
+              </kbd>
+            )}
+          </Button>
+        ) : undefined
+      }
+    />
+  )
+
   return (
     <Stack gap="lg">
       {leaveGuard}
@@ -782,13 +833,19 @@ export function InterviewRoom({
       {/*
        * Phòng chờ và phòng phỏng vấn dùng chung một lưới: khung camera không bị gắn lại
        * khi bắt đầu hay chuyển câu, chỉ đổi chỗ bằng class.
-       *  - Phòng chờ: camera bên trái, thẻ phòng chờ bên phải.
+       *  - Phòng chờ: camera bên trái, thẻ phòng chờ bên phải. Trên điện thoại camera đứng
+       *    trước để nút bật camera, việc phải làm đầu tiên, nằm ngay trong màn hình.
        *  - Phòng phỏng vấn: câu hỏi chiếm cả hàng trên, dưới là camera (trái) và
        *    ghi chú + giám sát (phải). Đọc câu hỏi, ghi hình, rồi mới tới ghi chú.
-       * Trên điện thoại thứ tự đọc là: câu hỏi (hoặc phòng chờ), camera, ghi chú.
+       * Trên điện thoại khi đang phỏng vấn thứ tự đọc là: câu hỏi, camera, ghi chú.
        */}
       {/* Điện thoại xếp dọc bằng flex để khối câu hỏi dính được suốt chiều dài phòng; từ lg mới là lưới. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start">
+      <div
+        ref={roomRef}
+        className="flex scroll-mt-16 flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start"
+      >
+        {!isStarted && camera}
+
         <div
           ref={sideRef}
           tabIndex={-1}
@@ -876,42 +933,7 @@ export function InterviewRoom({
           )}
         </div>
 
-        <InterviewRecorder
-          recorder={recorder}
-          phase={isStarted ? 'room' : 'lobby'}
-          questionId={currentQuestion.id}
-          questionNumber={currentIndex + 1}
-          // Ở phòng chờ câu đang mở có thể đã nộp (vào lại phòng) mà vẫn cần bật camera.
-          disabled={isBusy || (isStarted && isSent) || answerSubmission.blocked}
-          className={cn('min-w-0 lg:col-start-1', isStarted ? 'lg:row-start-2' : 'lg:row-start-1')}
-          actions={
-            isStarted ? (
-              <Button
-                size="lg"
-                variant={hasVideo ? 'primary' : 'secondary'}
-                onClick={handleSave}
-                aria-keyshortcuts="Control+Enter"
-                isLoading={isFinalizing}
-                disabled={isBusy || isPermissionPending || isSent || answerSubmission.blocked}
-              >
-                {isAnswered
-                  ? 'Đã nộp câu trả lời'
-                  : isSent
-                    ? 'Đang tải câu trả lời'
-                    : saveStatus ||
-                      (uploads[currentQuestion.id] ? 'Thử lưu lại' : 'Nộp câu trả lời')}
-                {!isSent && !isFinalizing && (
-                  <kbd
-                    aria-hidden
-                    className="hidden rounded-control bg-current/15 px-1.5 py-0.5 font-sans text-xs font-medium sm:inline"
-                  >
-                    Ctrl ⏎
-                  </kbd>
-                )}
-              </Button>
-            ) : undefined
-          }
-        />
+        {isStarted && camera}
 
         {isStarted && (
           <div className="animate-rise-in stagger-1 flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
@@ -932,6 +954,9 @@ export function InterviewRoom({
                 placeholder="Bối cảnh, nhiệm vụ, hành động, kết quả"
                 className="min-h-40"
               />
+              <p className="mt-1 text-right text-xs text-content-subtle tabular-nums">
+                {currentDraft.length}/50.000 ký tự
+              </p>
               {saveStatus && (
                 <p role="status" className="mt-3 text-sm text-content-muted">
                   {saveStatus}
@@ -951,9 +976,6 @@ export function InterviewRoom({
                 onRetry={handleRetryUpload}
                 onOpen={handleOpenFailed}
               />
-              <p className="mt-3 text-right text-xs text-content-subtle tabular-nums">
-                {currentDraft.length}/50.000 ký tự
-              </p>
             </Card>
 
             {!isFinished && (

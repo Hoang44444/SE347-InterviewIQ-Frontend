@@ -329,3 +329,107 @@ test('omits the history detail link when the demo room completes scoring', async
   expect(screen.queryByRole('link', { name: 'Xem kết quả chi tiết' })).not.toBeInTheDocument()
   expect(screen.getByText(/Phiên demo đã chấm xong/)).toBeInTheDocument()
 })
+
+test('reopening the first question moves focus to it and marks it current', async () => {
+  const service = roomService()
+  vi.mocked(service.submitAnswer).mockRejectedValueOnce({
+    status: 500,
+    message: 'Save unavailable',
+  })
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByText(/Save unavailable/, { selector: 'p[role="alert"]' })
+
+  // Nút vừa bấm sẽ biến mất, nên focus phải được chuyển đi chứ không rơi về body.
+  const open = screen.getByRole('button', { name: 'Mở câu 1' })
+  open.focus()
+  fireEvent.click(open)
+
+  expect(screen.getByRole('region', { name: 'Câu hỏi hiện tại' }).parentElement).toHaveFocus()
+  const steps = within(screen.getByRole('list', { name: 'Tiến độ câu hỏi' })).getAllByRole(
+    'listitem',
+  )
+  expect(steps[0]).toHaveAttribute('aria-current', 'step')
+  expect(steps[0]).toHaveTextContent('chưa lưu được')
+})
+
+test('on a narrow screen the next question scrolls the camera back under it', async () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  const scrollIntoView = vi.fn()
+  Element.prototype.scrollIntoView = scrollIntoView
+  await openRoom(roomService())
+  scrollIntoView.mockClear()
+
+  await saveVideo()
+  await screen.findByRole('heading', { name: 'Second question' })
+
+  expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+})
+
+test('retrying from the list keeps keyboard focus there, even after the list empties', async () => {
+  const service = roomService()
+  const retry = deferred<Answer>()
+  vi.mocked(service.submitAnswer)
+    .mockRejectedValueOnce({ status: 500, message: 'Save unavailable' })
+    .mockReturnValueOnce(retry.promise)
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByText(/Save unavailable/, { selector: 'p[role="alert"]' })
+
+  const button = screen.getByRole('button', { name: 'Thử lại câu 1' })
+  button.focus()
+  fireEvent.click(button)
+
+  const list = screen.getByRole('list', { name: 'Câu trả lời đang tải lên' })
+  expect(document.activeElement).not.toBe(document.body)
+  expect(document.activeElement).toContainElement(list)
+
+  await act(async () => {
+    retry.resolve(answer)
+  })
+  await waitFor(() => expect(list).not.toBeInTheDocument())
+  expect(document.activeElement).not.toBe(document.body)
+})
+
+test('the lobby puts the camera first, and starting does not remount it', async () => {
+  renderLobby(roomService())
+  const lobby = await screen.findByRole('heading', { name: 'Phòng chờ' })
+  const camera = screen.getByRole('region', { name: 'Camera và bản ghi' })
+  expect(camera.compareDocumentPosition(lobby)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Bật camera và micro' }))
+  const start = screen.getByRole('button', { name: 'Bắt đầu phỏng vấn' })
+  await waitFor(() => expect(start).toBeEnabled())
+  fireEvent.click(start)
+
+  const question = screen.getByRole('region', { name: 'Câu hỏi hiện tại' })
+  expect(screen.getByRole('region', { name: 'Camera và bản ghi' })).toBe(camera)
+  expect(question.compareDocumentPosition(camera)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+})
+
+test('while scoring runs the screen says how long it takes', async () => {
+  const service = roomService()
+  vi.mocked(service.getScoringJobStatus).mockResolvedValue({
+    jobId: 'job',
+    sessionId: 'session',
+    status: 'PROCESSING',
+    createdAt: '2026-10-12',
+    completedAt: null,
+  })
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByRole('heading', { name: 'Second question' })
+  await saveVideo()
+  const finish = screen.getByRole('button', { name: 'Nộp bài phỏng vấn' })
+  await waitFor(() => expect(finish).toBeEnabled())
+  fireEvent.click(finish)
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận nộp' }))
+
+  expect(await screen.findByText(/thường mất vài phút/)).toBeInTheDocument()
+  expect(screen.queryByText(/Theo dõi tiến độ/)).not.toBeInTheDocument()
+})

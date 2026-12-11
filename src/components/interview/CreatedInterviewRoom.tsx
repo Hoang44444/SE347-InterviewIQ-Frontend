@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-import { Badge, Button, Card, PageHeader, Stack } from '@/components/ui'
+import { Badge, buttonClass, Card, PageHeader, Stack } from '@/components/ui'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/routes/paths'
 import type { CreatedInterviewSession } from '@/types/interview'
@@ -26,8 +26,11 @@ export function CreatedInterviewRoom({ session }: { session: CreatedInterviewSes
               <p className="mt-1 wrap-anywhere font-medium text-content">{session.cvFileName}</p>
             </div>
           )}
-          <Link to={ROUTES.interviews} className="self-start">
-            <Button variant="secondary">Về danh sách</Button>
+          <Link
+            to={ROUTES.interviews}
+            className={buttonClass({ variant: 'secondary', className: 'self-start' })}
+          >
+            Về danh sách
           </Link>
         </Stack>
       </Card>
