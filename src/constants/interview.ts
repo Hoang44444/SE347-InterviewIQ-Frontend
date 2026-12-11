@@ -93,3 +93,18 @@ export const PRIVACY_NOTES = [
   'Trong lúc phỏng vấn, hệ thống ghi nhận rời tab, thoát toàn màn hình và phân tích hình camera ngay trên máy bạn (không có mặt, nhiều người, nhìn đi chỗ khác) để người xem xét. Hình không bị gửi đi để phân tích; chỉ loại và thời điểm cảnh báo được lưu vào lịch sử của bạn.',
   'Máy bạn cũng tính một bản tóm tắt nét mặt cho mỗi câu (tỉ lệ thời gian tích cực, bình thản, ngạc nhiên và mức nhìn đi chỗ khác) gửi kèm câu trả lời để hỗ trợ chấm điểm sự tự tin. Chỉ có các con số, không có hình ảnh; đây chỉ là tín hiệu tham khảo.',
 ]
+
+/**
+ * Giữ video câu trả lời nhỏ để upload nhanh: đủ nhìn rõ mặt và nghe rõ lời. Dùng
+ * `ideal` để thiết bị không hỗ trợ đúng cỡ này vẫn mở được camera.
+ */
+export const INTERVIEW_VIDEO_CONSTRAINTS: MediaTrackConstraints = {
+  width: { ideal: 640 },
+  height: { ideal: 480 },
+  frameRate: { ideal: 24 },
+}
+
+export const INTERVIEW_RECORDER_BITRATE = {
+  videoBitsPerSecond: 500_000,
+  audioBitsPerSecond: 64_000,
+} as const

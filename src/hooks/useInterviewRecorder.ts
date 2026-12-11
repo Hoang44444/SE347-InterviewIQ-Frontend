@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { INTERVIEW_RECORDER_BITRATE, INTERVIEW_VIDEO_CONSTRAINTS } from '@/constants/interview'
 import type { InterviewRecording, InterviewRecorderStatus } from '@/types/recording'
 
 const MIME_TYPES = [
@@ -127,7 +128,10 @@ export function useInterviewRecorder() {
     setError('')
     updateStatus('requesting')
     try {
-      const nextStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+      const nextStream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: INTERVIEW_VIDEO_CONSTRAINTS,
+      })
       if (!mountedRef.current || request !== requestRef.current) {
         nextStream.getTracks().forEach((track) => track.stop())
         return
@@ -178,9 +182,10 @@ export function useInterviewRecorder() {
           typeof MediaRecorder.isTypeSupported === 'function'
             ? MIME_TYPES.find((candidate) => MediaRecorder.isTypeSupported(candidate))
             : undefined
-        recorder = mimeType
-          ? new MediaRecorder(currentStream, { mimeType })
-          : new MediaRecorder(currentStream)
+        recorder = new MediaRecorder(currentStream, {
+          ...INTERVIEW_RECORDER_BITRATE,
+          ...(mimeType ? { mimeType } : {}),
+        })
       } catch {
         releaseStream()
         reportError('Không tạo được bản ghi trên trình duyệt này. Hãy thử lại.')

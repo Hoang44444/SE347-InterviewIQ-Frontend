@@ -5,6 +5,7 @@ import { AiMascot, type AiMascotMood } from '@/components/brand/AiMascot'
 import { CheckNote } from '@/components/interview/CheckNote'
 import { InterviewSessionRoom } from '@/components/interview/InterviewSessionRoom'
 import {
+  AnswerUploadList,
   DeviceCheck,
   IntegrityStatus,
   InterviewRecorder,
@@ -40,6 +41,7 @@ import { ROUTES } from '@/routes/paths'
 import { interviewService } from '@/services/interviewService'
 import type { ApiError } from '@/types/api'
 import type {
+  Answer,
   Interview,
   InterviewRoomLocationState,
   InterviewRoomService,
@@ -52,9 +54,9 @@ import { storage } from '@/utils/storage'
 
 /* Lưu ý ở phòng chờ: không phải các bước tuần tự nên dùng dấu tích, không đánh số. */
 const LOBBY_NOTES = [
-  'Mỗi câu ghi một video. Nộp xong câu này mới mở câu tiếp theo.',
+  'Mỗi câu ghi một video. Bấm nộp là sang câu tiếp ngay, video được tải lên ở nền.',
   'Đồng hồ chỉ bắt đầu chạy khi bạn bấm Bắt đầu phỏng vấn.',
-  'Bản ghi chưa nộp sẽ mất nếu tải lại hoặc rời trang.',
+  'Bản ghi chưa nộp hoặc chưa tải xong sẽ mất nếu tải lại hoặc rời trang.',
 ]
 
 /**
@@ -114,10 +116,13 @@ export function InterviewRoom({
   // Ref khoá ngay cả hai click/Ctrl+Enter trước khi React kịp render disabled.
   const actionRef = useRef(false)
   const activeRef = useRef(false)
+  /** Thời gian đã tính cho một câu trước lần mở gần nhất (khi quay lại câu bị lỗi). */
+  const durationBaseRef = useRef<Record<string, number>>({})
+  const currentIdRef = useRef<string | undefined>(undefined)
 
   const [isFinishOpen, setIsFinishOpen] = useState(false)
   const [isStarted, setIsStarted] = useState(false)
-  /** Nhân vật AI cười và vẫy tay một lúc sau mỗi câu nộp thành công. */
+  /** Nhân vật AI cười và vẫy tay một lúc sau mỗi câu được nộp. */
   const [isCelebrating, setIsCelebrating] = useState(false)
   const celebrateTimerRef = useRef(0)
   const sideRef = useRef<HTMLDivElement>(null)
@@ -189,6 +194,9 @@ export function InterviewRoom({
 
   const currentQuestion = questions[currentIndex]
   const currentDraft = currentQuestion ? (drafts[currentQuestion.id] ?? '') : ''
+  useEffect(() => {
+    currentIdRef.current = currentQuestion?.id
+  }, [currentQuestion?.id])
   // Dùng chung detector của giám sát gian lận: không nạp model nhận diện mặt lần hai.
   const emotion = useEmotionCollector({
     questionId: currentQuestion?.id,
@@ -213,6 +221,15 @@ export function InterviewRoom({
   const answeredIds = useMemo(() => new Set(Object.keys(savedAnswers)), [savedAnswers])
   const answeredCount = questions.filter((question) => answeredIds.has(question.id)).length
   const isResuming = resumeFrom !== null || answeredCount > 0
+  const { uploads, pendingCount } = answerSubmission
+  const failedCount = Object.keys(uploads).length - pendingCount
+  const unsentCount = questions.filter(
+    (question) => !answeredIds.has(question.id) && !uploads[question.id],
+  ).length
+  /** Đã lưu hoặc đang tải: không sửa, không ghi lại. Câu lỗi thì mở lại cho sửa. */
+  const isLocked = (questionId: string) =>
+    answeredIds.has(questionId) ||
+    (!!uploads[questionId] && uploads[questionId].status !== 'failed')
 
   const hasUnsaved = questions.some(
     (question) => (drafts[question.id] ?? '').trim() !== '' && !answeredIds.has(question.id),
@@ -222,8 +239,8 @@ export function InterviewRoom({
   const hasUnsavedRecordings = Object.keys(recorder.recordings).some(
     (questionId) => !answeredIds.has(questionId),
   )
-  const isSaving = isFinalizing || answerSubmission.phase !== 'idle'
-  const isBusy = isSaving || isSubmitting || recorder.status === 'stopping'
+  // Tải video chạy nền nên không làm phòng bận; chỉ lúc chốt bản ghi mới khoá thao tác.
+  const isBusy = isFinalizing || isSubmitting || recorder.status === 'stopping'
   const isPermissionPending = recorder.status === 'requesting'
   const canSubmitSession =
     questions.length > 0 &&
@@ -241,13 +258,7 @@ export function InterviewRoom({
       isFinished ||
       recorder.status === 'recording' ||
       recorder.status === 'stopping')
-  const saveStatus = isFinalizing
-    ? 'Đang chốt bản ghi'
-    : answerSubmission.phase === 'uploading'
-      ? 'Đang upload video'
-      : answerSubmission.phase === 'saving'
-        ? 'Đang lưu câu trả lời'
-        : ''
+  const saveStatus = isFinalizing ? 'Đang chốt bản ghi' : ''
 
   useEffect(() => {
     if (!shouldWarnOnLeave) return
@@ -277,7 +288,7 @@ export function InterviewRoom({
       !currentQuestion ||
       !isStarted ||
       isFinished ||
-      answeredIds.has(currentQuestion.id) ||
+      isLocked(currentQuestion.id) ||
       actionRef.current ||
       value.length > 50000
     )
@@ -289,7 +300,7 @@ export function InterviewRoom({
     if (
       !currentQuestion ||
       !isStarted ||
-      answeredIds.has(currentQuestion.id) ||
+      isLocked(currentQuestion.id) ||
       actionRef.current ||
       isBusy ||
       isPermissionPending
@@ -304,6 +315,7 @@ export function InterviewRoom({
       )
       return
     }
+    const questionId = currentQuestion.id
     actionRef.current = true
     const answerSeconds = clock.submitQuestion()
     setIsFinalizing(true)
@@ -316,35 +328,88 @@ export function InterviewRoom({
         throw new Error('Không chốt được bản ghi mới. Hãy kiểm tra bản ghi và thử lại.')
       // Bài nộp lấy đúng chữ đang hiện trong ô; lời đến muộn không được sửa nó nữa.
       transcription.release()
-      setIsFinalizing(false)
-      const answer = await answerSubmission.save(
-        currentQuestion.id,
+      const upload = answerSubmission.enqueue(
+        questionId,
         currentDraft,
-        finalized ?? recorder.recordings[currentQuestion.id],
+        finalized ?? recorder.recordings[questionId],
         // Tính sau khi đã dừng ghi để gồm đủ mẫu; null khi không đủ dữ liệu đáng tin.
-        emotion.summarize(currentQuestion.id),
+        emotion.summarize(questionId),
       )
-      if (!activeRef.current || !answer) return
-      setAnswerDurations((previous) => ({ ...previous, [currentQuestion.id]: answerSeconds }))
-      toast.success('Đã lưu câu trả lời', `Câu ${currentIndex + 1}/${questions.length}`)
+      if (!upload) {
+        clock.resumeQuestion()
+        return
+      }
+      watchUpload(upload, questionId)
+      setAnswerDurations((previous) => ({
+        ...previous,
+        [questionId]: (durationBaseRef.current[questionId] ?? 0) + answerSeconds,
+      }))
       setIsCelebrating(true)
       window.clearTimeout(celebrateTimerRef.current)
       celebrateTimerRef.current = window.setTimeout(() => {
         if (activeRef.current) setIsCelebrating(false)
       }, 2500)
-      const nextQuestion = questions[currentIndex + 1]
-      if (nextQuestion) {
-        clock.openQuestion(nextQuestion.id)
-        setCurrentIndex(currentIndex + 1)
-      }
+      // Sang câu chưa nộp kế tiếp, hết phía sau thì quay lại câu còn bỏ trống.
+      const isUntouched = (question: Question) =>
+        question.id !== questionId && !answeredIds.has(question.id) && !uploads[question.id]
+      const ahead = questions.findIndex(
+        (question, index) => index > currentIndex && isUntouched(question),
+      )
+      const nextIndex = ahead === -1 ? questions.findIndex(isUntouched) : ahead
+      if (nextIndex !== -1) goToQuestion(nextIndex)
     } catch (err) {
       if (!activeRef.current) return
-      toast.error('Không lưu được câu trả lời', (err as ApiError).message)
+      toast.error('Không lưu được câu trả lời', (err as Error).message)
       clock.resumeQuestion()
     } finally {
       actionRef.current = false
       if (activeRef.current) setIsFinalizing(false)
     }
+  }
+
+  function goToQuestion(index: number) {
+    const question = questions[index]
+    durationBaseRef.current[question.id] = answerDurations[question.id] ?? 0
+    clock.openQuestion(question.id)
+    setCurrentIndex(index)
+  }
+
+  /** Báo kết quả của một câu đang nộp nền; lúc đó người dùng thường đã ở câu khác. */
+  function watchUpload(upload: Promise<Answer | null>, questionId: string) {
+    const number = questions.findIndex((question) => question.id === questionId) + 1
+    upload
+      .then((answer) => {
+        if (answer && activeRef.current)
+          toast.success('Đã lưu câu trả lời', `Câu ${number}/${questions.length}`)
+      })
+      .catch((err: ApiError) => {
+        if (!activeRef.current) return
+        toast.error(`Chưa lưu được câu ${number}`, err.message)
+        if (currentIdRef.current === questionId) clock.resumeQuestion()
+      })
+  }
+
+  /** Gửi bản mới nhất của câu đó: ghi chú, bản ghi và tóm tắt biểu cảm hiện có. */
+  function handleRetryUpload(questionId: string) {
+    try {
+      const upload = answerSubmission.enqueue(
+        questionId,
+        drafts[questionId] ?? '',
+        recorder.recordings[questionId],
+        emotion.summarize(questionId),
+      )
+      if (upload) watchUpload(upload, questionId)
+    } catch (err) {
+      toast.error('Không lưu được câu trả lời', (err as Error).message)
+    }
+  }
+
+  function handleOpenFailed(index: number) {
+    if (actionRef.current || isBusy) return
+    const leaving = currentQuestion.id
+    const spent = (durationBaseRef.current[leaving] ?? 0) + clock.submitQuestion()
+    setAnswerDurations((previous) => ({ ...previous, [leaving]: spent }))
+    goToQuestion(index)
   }
 
   /** Ctrl/Cmd + Enter để lưu nhanh, khỏi rời tay khỏi bàn phím. */
@@ -429,7 +494,7 @@ export function InterviewRoom({
     )
   }
 
-  const leaveGuard = <LeaveRoomGuard when={shouldWarnOnLeave} />
+  const leaveGuard = <LeaveRoomGuard when={shouldWarnOnLeave} pendingUploads={pendingCount} />
 
   if (isFinished) {
     return (
@@ -642,9 +707,11 @@ export function InterviewRoom({
   const totalMinutes = suggestedTotal > 0 ? Math.max(1, Math.round(suggestedTotal / 60)) : 0
   const isReady = recorder.status === 'ready'
   const isAnswered = answeredIds.has(currentQuestion.id)
-  const isLastAnswered = isAnswered && currentIndex === questions.length - 1
+  const isSent = isLocked(currentQuestion.id)
+  const isAllAnswered = questions.every((question) => answeredIds.has(question.id))
+  const isAllSent = questions.every((question) => isLocked(question.id))
   const hasVideo = !!recorder.recordings[currentQuestion.id] || recorder.status === 'recording'
-  const mood: AiMascotMood = isSaving
+  const mood: AiMascotMood = isFinalizing
     ? 'thinking'
     : recorder.status === 'recording'
       ? 'listening'
@@ -652,10 +719,10 @@ export function InterviewRoom({
         isCelebrating
         ? 'happy'
         : 'idle'
-  const caption = isLastAnswered
+  const caption = isAllAnswered
     ? 'Xong hết rồi! Bấm Nộp bài phỏng vấn để chấm điểm.'
-    : isSaving
-      ? 'Đang xem câu trả lời của bạn…'
+    : isAllSent
+      ? 'Chờ video tải xong rồi nộp bài nhé.'
       : recorder.status === 'recording'
         ? 'Mình đang nghe đây.'
         : isCelebrating
@@ -675,6 +742,7 @@ export function InterviewRoom({
                 questions={questions}
                 currentIndex={currentIndex}
                 answeredIds={answeredIds}
+                uploads={uploads}
               />
               <p
                 role="timer"
@@ -683,10 +751,16 @@ export function InterviewRoom({
               >
                 {formatDuration(elapsed.sessionSeconds)}
               </p>
-              {answeredIds.size < questions.length && (
-                <p className="text-sm text-content-muted">
-                  Còn {questions.length - answeredIds.size} câu chưa nộp
+              {unsentCount > 0 && (
+                <p className="text-sm text-content-muted">Còn {unsentCount} câu chưa nộp</p>
+              )}
+              {pendingCount > 0 && (
+                <p role="status" className="text-sm text-content-muted">
+                  Đang tải {pendingCount} video
                 </p>
+              )}
+              {failedCount > 0 && (
+                <p className="text-sm text-danger-700">{failedCount} video chưa lưu được</p>
               )}
               <Button onClick={() => setIsFinishOpen(true)} disabled={!canSubmitSession}>
                 Nộp bài phỏng vấn
@@ -808,7 +882,7 @@ export function InterviewRoom({
           questionId={currentQuestion.id}
           questionNumber={currentIndex + 1}
           // Ở phòng chờ câu đang mở có thể đã nộp (vào lại phòng) mà vẫn cần bật camera.
-          disabled={isBusy || (isStarted && isAnswered) || answerSubmission.blocked}
+          disabled={isBusy || (isStarted && isSent) || answerSubmission.blocked}
           className={cn('min-w-0 lg:col-start-1', isStarted ? 'lg:row-start-2' : 'lg:row-start-1')}
           actions={
             isStarted ? (
@@ -817,11 +891,16 @@ export function InterviewRoom({
                 variant={hasVideo ? 'primary' : 'secondary'}
                 onClick={handleSave}
                 aria-keyshortcuts="Control+Enter"
-                isLoading={isSaving}
-                disabled={isBusy || isPermissionPending || isAnswered || answerSubmission.blocked}
+                isLoading={isFinalizing}
+                disabled={isBusy || isPermissionPending || isSent || answerSubmission.blocked}
               >
-                {isAnswered ? 'Đã nộp câu trả lời' : saveStatus || 'Nộp câu trả lời'}
-                {!isAnswered && !isSaving && (
+                {isAnswered
+                  ? 'Đã nộp câu trả lời'
+                  : isSent
+                    ? 'Đang tải câu trả lời'
+                    : saveStatus ||
+                      (uploads[currentQuestion.id] ? 'Thử lưu lại' : 'Nộp câu trả lời')}
+                {!isSent && !isFinalizing && (
                   <kbd
                     aria-hidden
                     className="hidden rounded-control bg-current/15 px-1.5 py-0.5 font-sans text-xs font-medium sm:inline"
@@ -849,7 +928,7 @@ export function InterviewRoom({
                 value={currentDraft}
                 onChange={(event) => handleDraftChange(event.target.value)}
                 onKeyDown={handleTextareaKeyDown}
-                disabled={isBusy || isAnswered || answerSubmission.blocked}
+                disabled={isBusy || isSent || answerSubmission.blocked}
                 placeholder="Bối cảnh, nhiệm vụ, hành động, kết quả"
                 className="min-h-40"
               />
@@ -863,6 +942,15 @@ export function InterviewRoom({
                   {answerSubmission.error}
                 </p>
               )}
+              <AnswerUploadList
+                questions={questions}
+                uploads={uploads}
+                currentId={currentQuestion.id}
+                blocked={answerSubmission.blocked}
+                isOpenDisabled={isBusy || recorder.status === 'recording' || isPermissionPending}
+                onRetry={handleRetryUpload}
+                onOpen={handleOpenFailed}
+              />
               <p className="mt-3 text-right text-xs text-content-subtle tabular-nums">
                 {currentDraft.length}/50.000 ký tự
               </p>
@@ -871,7 +959,7 @@ export function InterviewRoom({
             {!isFinished && (
               <Card radius="panel" padding="md">
                 <Stack gap="sm">
-                  {!isAnswered && (
+                  {!isSent && (
                     <SpeechFeedback
                       status={transcription.status}
                       error={transcription.error}

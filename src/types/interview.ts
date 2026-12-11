@@ -137,6 +137,13 @@ export interface SubmitInterviewSessionPayload {
 }
 
 /** Cho phép phòng development dùng dữ liệu mẫu mà không gọi backend. */
+/** Một câu đang được nộp nền. Câu đã lưu xong thì không còn nằm trong danh sách này. */
+export interface AnswerUpload {
+  status: 'queued' | 'uploading' | 'saving' | 'failed'
+  /** Chỉ có khi lỗi; trống nếu câu bị bỏ vì hàng đợi đã dừng. */
+  error?: string
+}
+
 export interface InterviewRoomService {
   getById: (id: string) => Promise<Interview>
   getQuestions: (id: string) => Promise<Question[]>
