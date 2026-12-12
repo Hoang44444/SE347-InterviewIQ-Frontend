@@ -84,7 +84,7 @@ components:
 
 # Design System: InterviewIQ
 
-Hệ thống này mô tả trang chủ `/` như đã dựng, tức là bản "CV dưới kính lúp". Các màn làm việc của app (bảng điều khiển, lịch sử, phòng phỏng vấn) dùng cùng thang xanh và font nhưng nền sáng; chúng không được ghi lại ở đây.
+Hệ thống này mô tả trang chủ `/` như đã dựng, tức là bản "CV dưới kính lúp", và (ở mục "Màn hình trong app") quy ước đưa mọi màn còn lại về cùng một thế giới. Mục đó là hướng đã chốt nhưng chưa được dựng: các màn app hiện vẫn là nền sáng kiểu cũ cho tới khi từng màn được chuyển. Đây là file duy nhất để tra màu, bố cục, component; không có bản thứ hai.
 
 ## Overview
 
@@ -195,6 +195,82 @@ Thanh điều hướng trong suốt ở đầu trang, để gradient nền lộ 
 - **Don't** hứa điều sản phẩm chưa có: không "miễn phí", không điểm tức thì, không số liệu bịa.
 - **Don't** đặt thêm phần bên dưới hero cho trang chủ mà không bỏ bớt: yêu cầu hiện tại là một màn hình.
 - **Don't** đặt robot mascot lên trang chủ; nó thuộc về phòng phỏng vấn.
+
+## Màn hình trong app: "Phòng đêm, giấy trắng"
+
+Áp dụng cho mọi route trừ `/`: auth, 404, tổng quan, hồ sơ, CV, ngân hàng câu hỏi, danh sách phỏng vấn, sảnh chờ, phòng phỏng vấn, lịch sử, chi tiết kết quả. Chỉ đổi lớp da (màu, bố cục, component dùng chung, trạng thái). Không đổi hành vi, luồng, API, nội dung chữ.
+
+Một căn phòng xanh đêm. Mọi nội dung nằm trên giấy trắng đặt giữa phòng, giống tờ CV ở trang chủ. Chữ không bao giờ nằm trực tiếp trên nền đêm, trừ tiêu đề trang. Chọn hướng này thay vì "cả app tối" vì biểu đồ, form dài, bảng điểm và bản parse CV cần nền sáng để đọc lâu, còn nền đêm giữ cảm giác một căn phòng liền mạch từ trang chủ và làm phòng phỏng vấn bớt chói.
+
+### Hai bề mặt
+
+| Bề mặt | Dùng cho | Token |
+| --- | --- | --- |
+| Đêm (nền trang) | nền, thanh điều hướng, tiêu đề trang, footer | `bg-brand-950` với dải gradient `brand-800` đến `brand-950`; bọc `theme-night` để token ngữ nghĩa tự đảo màu |
+| Giấy | mọi khối nội dung: `Card`, panel, bảng, form, biểu đồ, modal, empty state, skeleton | `bg-surface`, `shadow-card`, chữ `text-content` |
+
+- Không đặt input, biểu đồ, danh sách hay đoạn văn trực tiếp lên nền đêm. Cần gì thì bọc trong `Card`.
+- Bên trong giấy dùng token ngữ nghĩa (`text-content`, `border-border`). Không dùng `text-white` hay `bg-brand-950` trong giấy, trừ ô tối cố ý.
+- Không đặt `theme-night` lên vùng chứa `Card`. Chỉ khung, tiêu đề và footer được đảo màu.
+- Ô tối cố ý trong giấy (câu hỏi đang hỏi, khung camera): `brand-950`, chữ trắng, viền trắng 20%, như ô câu hỏi ở trang chủ.
+
+### Màu trong app
+
+- Xanh: thang `brand-*` sẵn có. Hành động chính trên giấy là `Button variant="primary"` (`brand-600`).
+- Vàng (`note-yellow`) chỉ có ba việc: (1) hành động chính của màn khi nó nằm trên nền đêm, là `Button variant="accent"`, tối đa một mỗi màn; (2) cụm từ được tô như bút dạ, là component `Highlight`, dùng cho từ khoá CV, điểm mạnh, câu trích; (3) tay cầm kính lúp trong logo và hình minh hoạ.
+- Vàng không bao giờ là màu trạng thái. Cảnh báo là `warning-*`, thành công `success-*`, lỗi `danger-*`, thông tin `info-*`.
+- Không hex, không `oklch()` trong component, không bảng màu mặc định của Tailwind (ESLint chặn). Màu mới vào `src/styles/tokens.css` trước, hai người không tự đặt hai tên cho cùng một màu.
+- Chữ phụ trên nền đêm tô từ xanh (`brand-100`, `brand-200`), không dùng xám; `theme-night` đã có sẵn. Tương phản: chữ thường ≥ 4.5:1, chữ lớn ≥ 3:1, kể cả trên nền đêm.
+
+### Chữ trong app
+
+Một họ chữ Be Vietnam Pro (400, 500, 600, 700, 800). Giao diện làm việc dùng thang cố định, không `clamp()`.
+
+| Vai trò | Class |
+| --- | --- |
+| Tiêu đề trang (trên nền đêm) | `text-2xl font-extrabold tracking-tight`, qua `PageHeader` |
+| Tiêu đề khối trong giấy | `text-lg font-bold` |
+| Tiêu đề nhỏ, nhãn nhóm | `text-sm font-semibold` |
+| Thân | `text-sm`; đoạn dài được `text-base`, rộng tối đa `max-w-text` |
+| Nhãn, chú thích | `text-xs font-semibold` |
+| Số liệu | thêm `tabular-nums` |
+
+Không chữ nhỏ hơn `text-xs`. Không thêm độ đậm chưa nạp.
+
+### Bố cục trang
+
+```tsx
+<Stack gap="lg">
+  <PageHeader title="..." description="..." actions={<Button variant="accent">...</Button>} />
+  <Card>...</Card> {/* mỗi khối nội dung là một tờ giấy */}
+</Stack>
+```
+
+- Chiều rộng: `Container` (`max-w-page`) cho danh sách và tổng quan; `max-w-text` cho trang đọc; `max-w-form` cho form đơn.
+- Hai cột từ `lg` (64rem) khi có danh sách kèm chi tiết: `grid lg:grid-cols-[1fr_20rem]`. Dưới `lg` thành một cột, phần phụ xuống sau.
+- Khoảng cách theo thang 4px qua `Stack gap` và `Card padding`: khe giữa các tờ giấy là `lg`, đệm trong là `md` (thẻ nhỏ) hoặc `lg` (khối chính).
+- Bo góc: `card` cho thẻ, `panel` cho khối lớn và modal, `rounded-control` cho nút và ô nhập.
+- Bộ lọc là một tờ giấy dạng thanh ngang ngay dưới `PageHeader`, không để lơ lửng trên nền đêm.
+- Dùng được ở 390 px: không cuộn ngang, vùng bấm ≥ 44 px.
+
+### Hình ảnh
+
+- Tờ CV là nhân vật chính. `/cvs` hiển thị bản parse như một tờ CV thật (đầu thư, mục `paper-heading`, dòng gạch đầu dòng, từ khoá tô `Highlight`) bằng token `paper-*` của trang chủ.
+- Kính lúp chỉ là logo, hoặc biểu tượng của trạng thái rỗng, tìm kiếm. Không có kính lúp trượt ở màn khác.
+- Robot mascot chỉ ở `InterviewRoomPage` và `QuestionPanel`.
+- Không ảnh stock, không gradient hay kính mờ làm đồ trang trí, không emoji thay icon.
+
+### Chuyển động
+
+Hover và nhấn 150 ms, mở modal khoảng 200 ms. Vào trang: `animate-rise-in` cho tối đa 4 khối với `stagger-1` đến `stagger-4`. Không có chuyển động lặp: luồng sáng, bụi sáng và đèn chập chờn của `StudioBackdrop` bị xoá cùng nó. Chỉ animate `transform` và `opacity`, giữ `prefers-reduced-motion`, không thêm thư viện animation.
+
+### Trạng thái
+
+Mỗi màn có đủ và đều là giấy: đang tải (`Skeleton` trong `Card`), rỗng (`EmptyState` kèm một hành động tiếp theo), lỗi (nói lỗi gì, làm gì tiếp, có nút thử lại), nội dung quá dài, và focus bàn phím nhìn thấy trên cả hai bề mặt (viền trắng trên đêm, `brand-600` trên giấy).
+
+### Sảnh chờ và phòng phỏng vấn
+
+Giữ nguyên bố cục và hành vi, chỉ đổi lớp da: nền đêm giúp mắt tập trung vào khung camera. Khung camera, câu hỏi đang hỏi và thanh tiến độ là các ô tối cố ý. `--room-chrome` và quy tắc vừa một màn hình, không cuộn, giữ nguyên.
 
 ## Ghi chú không đưa vào hệ thống
 
