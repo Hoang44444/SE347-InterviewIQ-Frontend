@@ -2,7 +2,8 @@
 
 /*
  * Be Vietnam Pro không có bản variable nên phải nạp từng độ đậm một.
- * Chỉ nạp đúng 4 độ app đang dùng: 400 thường, 500 vừa, 600 đậm vừa, 700 đậm.
+ * Chỉ nạp đúng 5 độ app đang dùng: 400 thường, 500 vừa, 600 đậm vừa, 700 đậm,
+ * 800 cho tiêu đề và tên ứng viên trên tờ CV ở trang chủ.
  * Dùng thêm độ đậm nào thì khai báo thêm ở đây, không thì chữ sẽ bị trình
  * duyệt tự làm đậm giả (faux bold) trông rất xấu.
  * Mỗi file đã tách sẵn subset tiếng Việt kèm unicode-range nên trình duyệt
@@ -12,6 +13,7 @@
 @import '@fontsource/be-vietnam-pro/500.css';
 @import '@fontsource/be-vietnam-pro/600.css';
 @import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/be-vietnam-pro/800.css';
 @import './tokens.css';
 
 /*
@@ -183,4 +185,192 @@
 
 @utility stagger-* {
   animation-delay: calc(--value(integer) * var(--stagger-step));
+}
+
+/*
+ * Trang chủ là một căn phòng tối có tờ CV dưới kính lúp. Đổi token ngữ nghĩa cho thanh
+ * điều hướng và chân trang để chúng đọc được trên nền đêm mà không cần biến thể riêng.
+ * Nội dung chính không dùng class này: tờ CV và giấy nhớ phải giữ màu sáng.
+ */
+.theme-night {
+  --color-surface: var(--color-brand-950);
+  --color-surface-muted: var(--color-brand-950);
+  --color-surface-sunken: oklch(1 0 0 / 0.1);
+  --color-border: oklch(1 0 0 / 0.12);
+  --color-border-strong: oklch(1 0 0 / 0.28);
+  --color-content: oklch(0.98 0.005 259);
+  --color-content-muted: var(--color-brand-100);
+  --color-content-subtle: var(--color-brand-200);
+  --color-logo-tile: white;
+  --color-logo-face: var(--color-brand-950);
+}
+
+/* Nền hero: một vùng sáng xanh nằm sau tờ CV, rìa trái tối để chữ đọc rõ. */
+@utility bg-lens-stage {
+  background-image:
+    radial-gradient(
+      ellipse 44% 66% at 70% 46%,
+      var(--color-brand-400),
+      var(--color-brand-600) 34%,
+      transparent 72%
+    ),
+    linear-gradient(160deg, var(--color-brand-800), var(--color-brand-950) 55%);
+}
+
+/*
+ * Tờ CV và kính lúp. Mọi kích thước tính bằng em theo cỡ chữ của khung, nên cả tờ giấy
+ * co giãn như một vật thể: cỡ chữ lấy theo chiều cao màn hình và chừa chỗ ở màn hẹp.
+ */
+@layer components {
+  /* Cột của kính lúp: cỡ chữ ở đây quyết định bề ngang của tờ CV và ô câu hỏi bên dưới. */
+  .lens-col {
+    font-size: min(0.9375rem, 1.5svh, 2.3vw);
+  }
+
+  .lens-frame {
+    --r: 6.4em;
+    position: relative;
+    width: 31em;
+  }
+
+  .lens-panel {
+    width: 31em;
+    max-width: 100%;
+  }
+
+  .cv-sheet {
+    padding: 2.2em 2.4em 1.8em;
+    border-radius: 0.6em;
+    background: var(--color-paper);
+    color: var(--color-paper-ink);
+    box-shadow: 0 2.6em 5em -1.6em oklch(0.1 0.06 262 / 0.8);
+  }
+
+  /*
+   * Bản sao của tờ CV, phóng to 1,4 lần quanh tâm kính và chỉ cho thấy phần nằm trong
+   * hình tròn. --x và --y là chỗ kính đang đứng, do trang ghi vào mỗi khung hình.
+   */
+  .cv-sheet-lit {
+    position: absolute;
+    inset: 0;
+    background: var(--color-paper-lit);
+    box-shadow: none;
+    pointer-events: none;
+    transform: scale(1.4);
+    transform-origin: var(--x) var(--y);
+    clip-path: circle(calc(var(--r) / 1.4) at var(--x) var(--y));
+  }
+
+  .cv-head {
+    display: flex;
+    align-items: center;
+    gap: 1.1em;
+    padding-bottom: 1.1em;
+    border-bottom: 0.16em solid var(--color-paper-ink);
+  }
+
+  .cv-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4em;
+    height: 4em;
+    border-radius: 50%;
+    background: var(--color-brand-100);
+    color: var(--color-brand-600);
+    font-weight: 800;
+  }
+
+  .cv-name {
+    font-size: 1.6em;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .cv-role {
+    color: var(--color-paper-muted);
+  }
+
+  .cv-section {
+    margin-top: 1.1em;
+    color: var(--color-brand-600);
+    font-weight: 800;
+  }
+
+  .cv-line {
+    position: relative;
+    margin-top: 0.55em;
+    padding-left: 1em;
+    line-height: 1.6;
+  }
+
+  .cv-line::before {
+    content: '';
+    position: absolute;
+    top: 0.65em;
+    left: 0;
+    width: 0.35em;
+    height: 0.35em;
+    border-radius: 50%;
+    background: var(--color-paper-dot);
+  }
+
+  .cv-sheet mark {
+    background: none;
+    color: inherit;
+  }
+
+  .cv-sheet-lit mark {
+    padding: 0 0.15em;
+    border-radius: 0.2em;
+    background: var(--color-note-yellow);
+    font-weight: 800;
+  }
+
+  /* Vành kính kèm tay cầm; tay cầm thò ra ngoài góc dưới bên phải. */
+  .lens-ring {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: calc(var(--r) * 2 + 1em);
+    height: calc(var(--r) * 2 + 1em);
+    translate: -50% -50%;
+    border: 0.65em solid var(--color-lens-rim);
+    border-radius: 50%;
+    background: linear-gradient(
+      135deg,
+      oklch(1 0 0 / 0.4) 0%,
+      transparent 28%,
+      transparent 78%,
+      oklch(1 0 0 / 0.18) 100%
+    );
+    box-shadow:
+      0 0 0 0.14em var(--color-lens-edge),
+      inset 0 0 0 0.14em var(--color-lens-edge),
+      inset 0 0.6em 1.4em oklch(0.2 0.08 259 / 0.15),
+      0 1.6em 2.6em -0.8em oklch(0 0 0 / 0.55);
+    pointer-events: none;
+  }
+
+  .lens-ring::after {
+    content: '';
+    position: absolute;
+    top: 79%;
+    left: 83%;
+    width: 1.8em;
+    height: 7.6em;
+    border-radius: 1em;
+    background: linear-gradient(
+      90deg,
+      var(--color-lens-handle-deep),
+      var(--color-lens-handle) 45%,
+      var(--color-lens-handle-deep)
+    );
+    box-shadow:
+      0 1em 1.6em -0.6em oklch(0 0 0 / 0.8),
+      inset 0 0.9em 0 var(--color-lens-edge);
+    transform: rotate(-45deg);
+    transform-origin: top center;
+  }
 }

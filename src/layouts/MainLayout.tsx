@@ -16,6 +16,7 @@ import { APP_NAME } from '@/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
+import { cn } from '@/utils/cn'
 
 const NAV_ITEMS: NavItem[] = [
   { to: ROUTES.dashboard, label: 'Tổng quan' },
@@ -34,6 +35,8 @@ export function MainLayout() {
   // Phòng phỏng vấn cần vừa một màn hình: bỏ chân trang và thu bớt đệm để khỏi phải cuộn.
   const isRoom =
     pathname === ROUTES.devInterviewRoom || matchPath('/interviews/:id', pathname) !== null
+  // Trang chủ tự vẽ cả căn phòng: nền đêm, không đèn studio, nội dung tràn hết bề ngang.
+  const isHome = pathname === ROUTES.home
   const toast = useToast()
   const [isLogoutOpen, setIsLogoutOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -53,61 +56,72 @@ export function MainLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/*
-       * Nền studio đặt ở layout để không gắn lại khi chuyển trang. Trang chủ được
-       * đủ đèn và chuyển động; các trang làm việc chỉ giữ quầng đèn tĩnh cho dịu mắt.
-       */}
-      <StudioBackdrop light={pathname === ROUTES.home ? 'stage' : 'quiet'} />
-      <Navbar
-        brand={<BrandLogo name={APP_NAME} />}
-        variant={pathname === ROUTES.home ? 'glass' : 'solid'}
-        brandTo={ROUTES.home}
-        items={isAuthenticated ? NAV_ITEMS : []}
-        actions={
-          isAuthenticated ? (
-            <>
-              {/* Bấm vào ảnh hoặc tên để vào trang hồ sơ, như thói quen ở các app khác. */}
-              <Link
-                to={ROUTES.profile}
-                title={user?.fullName ?? user?.email}
-                className="flex items-center gap-2 rounded-control px-1 py-1 transition hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-              >
-                <Avatar
-                  src={user?.avatarUrl}
-                  name={user?.fullName ?? user?.email ?? ''}
+    <div className={cn('flex min-h-screen flex-col', isHome && 'bg-brand-950')}>
+      {/* Nền studio đặt ở layout để không gắn lại khi chuyển giữa các trang làm việc. */}
+      {!isHome && <StudioBackdrop light="quiet" />}
+      {/* contents: chỉ để đổi màu cho thanh điều hướng, không tạo khung làm hỏng sticky. */}
+      <div className={cn('contents', isHome && 'theme-night')}>
+        <Navbar
+          brand={<BrandLogo name={APP_NAME} />}
+          variant={isHome ? 'glass' : 'solid'}
+          brandTo={ROUTES.home}
+          items={isAuthenticated ? NAV_ITEMS : []}
+          actions={
+            isAuthenticated ? (
+              <>
+                {/* Bấm vào ảnh hoặc tên để vào trang hồ sơ, như thói quen ở các app khác. */}
+                <Link
+                  to={ROUTES.profile}
+                  title={user?.fullName ?? user?.email}
+                  className="flex items-center gap-2 rounded-control px-1 py-1 transition hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                >
+                  <Avatar
+                    src={user?.avatarUrl}
+                    name={user?.fullName ?? user?.email ?? ''}
+                    size="sm"
+                  />
+                  <span className="sr-only">{user?.fullName ?? user?.email}</span>
+                </Link>
+                <Button
+                  variant="secondary"
                   size="sm"
-                />
-                <span className="sr-only">{user?.fullName ?? user?.email}</span>
-              </Link>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="whitespace-nowrap"
-                onClick={() => setIsLogoutOpen(true)}
+                  className="whitespace-nowrap"
+                  onClick={() => setIsLogoutOpen(true)}
+                >
+                  Đăng xuất
+                </Button>
+              </>
+            ) : (
+              // Link chữ để không tranh với nút đăng ký, là hành động chính của khách.
+              <TransitionLink
+                to={ROUTES.login}
+                className={cn(
+                  'inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2',
+                  isHome
+                    ? 'text-white hover:bg-white/10 focus-visible:outline-white'
+                    : 'text-brand-700 hover:bg-brand-50 focus-visible:outline-brand-600',
+                )}
               >
-                Đăng xuất
-              </Button>
-            </>
-          ) : (
-            // Link chữ để không tranh với nút đăng ký, là hành động chính của khách.
-            <TransitionLink
-              to={ROUTES.login}
-              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold whitespace-nowrap text-brand-700 transition hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-            >
-              Đăng nhập
-            </TransitionLink>
-          )
-        }
-      />
+                Đăng nhập
+              </TransitionLink>
+            )
+          }
+        />
+      </div>
 
-      <main className={isRoom ? 'flex-1 py-4' : 'flex-1 py-8'}>
-        <Container>
+      {isHome ? (
+        <main className="flex-1">
           <Outlet />
-        </Container>
-      </main>
+        </main>
+      ) : (
+        <main className={isRoom ? 'flex-1 py-4' : 'flex-1 py-8'}>
+          <Container>
+            <Outlet />
+          </Container>
+        </main>
+      )}
 
-      <footer hidden={isRoom} className="border-t border-border bg-surface py-4">
+      <footer hidden={isRoom || isHome} className="border-t border-border bg-surface py-4">
         <p className="text-center text-sm text-content-subtle">
           &copy; {new Date().getFullYear()} {APP_NAME} &middot; Đồ án SE347
         </p>

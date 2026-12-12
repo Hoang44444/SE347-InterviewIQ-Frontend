@@ -17,40 +17,48 @@ function renderHome(isAuthenticated = false) {
   )
 }
 
-test('khách chưa đăng nhập được mời đăng ký ở đầu và cuối trang', () => {
+test('khách chưa đăng nhập được mời đăng ký', () => {
   renderHome()
 
-  const links = screen.getAllByRole('link', { name: 'Bắt đầu miễn phí' })
-  expect(links).toHaveLength(2)
-  for (const link of links) expect(link).toHaveAttribute('href', ROUTES.register)
+  const link = screen.getByRole('link', { name: 'Bắt đầu miễn phí' })
+  expect(link).toHaveAttribute('href', ROUTES.register)
 })
 
 test('người đã đăng nhập được đưa vào phòng phỏng vấn thay vì mời đăng ký', () => {
   renderHome(true)
 
-  const links = screen.getAllByRole('link', { name: 'Vào luyện tập' })
-  expect(links).toHaveLength(2)
-  for (const link of links) expect(link).toHaveAttribute('href', ROUTES.interviews)
+  const link = screen.getByRole('link', { name: 'Vào luyện tập' })
+  expect(link).toHaveAttribute('href', ROUTES.interviews)
   expect(screen.queryByRole('link', { name: 'Bắt đầu miễn phí' })).not.toBeInTheDocument()
 })
 
-test('câu hỏi mẫu đi kèm dòng CV và yêu cầu công việc, đổi được lần lượt rồi quay vòng', () => {
+test('mỗi dòng CV mẫu đi kèm một câu hỏi, đổi được lần lượt rồi quay vòng', () => {
   renderHome()
   const sample = screen.getByRole('region', { name: 'Ví dụ câu hỏi phỏng vấn' })
-  const next = screen.getByRole('button', { name: 'Xem câu hỏi khác' })
+  const next = screen.getByRole('button', { name: 'Dòng tiếp theo' })
 
   expect(sample).toHaveTextContent('Xây REST API bằng Node.js')
-  expect(sample).toHaveTextContent('Biết tối ưu truy vấn cơ sở dữ liệu')
-  expect(sample).toHaveTextContent('truy vấn nào chạy chậm nhất')
+  expect(sample).toHaveTextContent('Dòng 1 / 6')
+  expect(sample).toHaveTextContent('truy vấn nào chạy chậm')
 
   fireEvent.click(next)
-  expect(sample).toHaveTextContent('bất đồng')
+  expect(sample).toHaveTextContent('Dòng 2 / 6')
+  expect(sample).toHaveTextContent('Vì sao bạn chọn JWT')
+
+  for (let step = 0; step < 4; step++) fireEvent.click(next)
+  expect(sample).toHaveTextContent('Dòng 6 / 6')
+  expect(sample).toHaveTextContent('Môn nào bạn thấy khó nhất')
 
   fireEvent.click(next)
-  expect(sample).toHaveTextContent('sập lúc nửa đêm')
+  expect(sample).toHaveTextContent('Dòng 1 / 6')
+})
 
-  fireEvent.click(next)
-  expect(sample).toHaveTextContent('truy vấn nào chạy chậm nhất')
+test('bản phóng to của tờ CV bị giấu khỏi trình đọc màn hình để CV không đọc hai lần', () => {
+  renderHome()
+
+  const sample = screen.getByRole('region', { name: 'Ví dụ câu hỏi phỏng vấn' })
+  expect(sample.querySelectorAll('.cv-sheet')).toHaveLength(2)
+  expect(sample.querySelector('.cv-sheet-lit')).toHaveAttribute('aria-hidden', 'true')
 })
 
 test('không hứa những thứ sản phẩm không làm', () => {
@@ -62,11 +70,10 @@ test('không hứa những thứ sản phẩm không làm', () => {
   expect(container).not.toHaveTextContent('Mỗi câu trả lời được chấm điểm')
 })
 
-test('nói trước về ghi hình và giám sát trước khi người dùng đăng ký', () => {
-  renderHome()
+test('nói trước về ghi hình, giám sát và những thứ cần có ngay trên trang', () => {
+  const { container } = renderHome()
 
-  const notes = screen.getByRole('region', { name: 'Trước khi bắt đầu' })
-  expect(notes).toHaveTextContent('được ghi hình')
-  expect(notes).toHaveTextContent('rời tab')
-  expect(notes).toHaveTextContent('camera')
+  expect(container).toHaveTextContent('ghi hình và giám sát')
+  expect(container).toHaveTextContent('CV dạng PDF, camera và micro')
+  expect(container).toHaveTextContent('3 đến 10 câu')
 })

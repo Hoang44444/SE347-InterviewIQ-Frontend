@@ -5,34 +5,16 @@ export interface BrandLogoProps {
   className?: string
 }
 
-/**
- * Logo: mặt robot AI (cùng nét với AiMascot) cạnh tên ứng dụng. Mắt chớp một lần
- * khi rê chuột vào, khớp với mascot ở trang chủ.
- */
+/** Logo: kính lúp soi CV, cạnh tên ứng dụng. */
 export function BrandLogo({ name, className }: BrandLogoProps) {
   return (
-    <span className={cn('group inline-flex items-center gap-2', className)}>
+    <span className={cn('inline-flex items-center gap-2', className)}>
       <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
-        <rect width="32" height="32" rx="10" className="fill-brand-950" />
-        <rect
-          x="8"
-          y="9"
-          width="4"
-          height="8"
-          rx="2"
-          className="origin-center fill-brand-300 transition-transform duration-150 group-hover:scale-y-[0.2]"
-        />
-        <rect
-          x="20"
-          y="9"
-          width="4"
-          height="8"
-          rx="2"
-          className="origin-center fill-brand-300 transition-transform duration-150 group-hover:scale-y-[0.2]"
-        />
+        <rect width="32" height="32" rx="10" className="fill-logo-tile" />
+        <circle cx="14" cy="14" r="6.5" className="fill-none stroke-logo-face [stroke-width:3]" />
         <path
-          d="M10.5 21.5q5.5 3.5 11 0"
-          className="fill-none stroke-brand-300 [stroke-linecap:round] [stroke-width:2]"
+          d="M19 19l6 6"
+          className="fill-none stroke-logo-face [stroke-linecap:round] [stroke-width:3.4]"
         />
       </svg>
       <span className="text-lg font-bold tracking-tight text-content">{name}</span>
