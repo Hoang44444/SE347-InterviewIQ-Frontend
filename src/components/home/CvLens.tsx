@@ -33,7 +33,7 @@ const SECTIONS: CvSection[] = [
     title: 'Dự án',
     lines: [
       {
-        excerpt: ['Xây ', 'REST API bằng Node.js', ' cho đồ án quản lý thư viện'],
+        excerpt: ['Xây ', 'REST API', ' bằng Node.js cho đồ án quản lý thư viện'],
         domain: 'TECHNICAL',
         question: 'API của bạn có truy vấn nào chạy chậm? Bạn tối ưu nó thế nào?',
       },
@@ -69,16 +69,6 @@ const SECTIONS: CvSection[] = [
       },
     ],
   },
-  {
-    title: 'Học vấn',
-    lines: [
-      {
-        excerpt: ['Sinh viên năm cuối ngành ', 'Kỹ thuật phần mềm', ''],
-        domain: 'BEHAVIORAL',
-        question: 'Môn nào bạn thấy khó nhất, và bạn đã vượt qua nó bằng cách nào?',
-      },
-    ],
-  },
 ]
 
 const LINES = SECTIONS.flatMap((section) => section.lines)
@@ -97,8 +87,9 @@ const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:
 interface LineBand {
   top: number
   bottom: number
-  left: number
-  width: number
+  /** Tâm cụm từ được tô vàng: kính đứng đúng đó để cụm từ nằm trọn giữa vòng tròn. */
+  focusX: number
+  focusY: number
 }
 
 /**
@@ -220,29 +211,29 @@ export function CvLens() {
       activeRef.current = index
       setActive(index)
       const band = bands.current[index]
-      if (band)
-        moveTo(
-          band.left + band.width * (index % 2 ? 0.62 : 0.4),
-          (band.top + band.bottom) / 2,
-          isInstant,
-        )
+      if (band) moveTo(band.focusX, band.focusY, isInstant)
     },
     [moveTo],
   )
 
   const measure = useCallback(() => {
-    bands.current = lineRefs.current.flatMap((line) =>
-      line
-        ? [
-            {
-              top: line.offsetTop,
-              bottom: line.offsetTop + line.offsetHeight,
-              left: line.offsetLeft,
-              width: line.offsetWidth,
-            },
-          ]
-        : [],
-    )
+    bands.current = lineRefs.current.flatMap((line) => {
+      if (!line) return []
+      // mark nằm trong dòng (dòng có position: relative) nên toạ độ của nó tính từ dòng.
+      const mark = line.querySelector('mark')
+      return [
+        {
+          top: line.offsetTop,
+          bottom: line.offsetTop + line.offsetHeight,
+          focusX:
+            line.offsetLeft +
+            (mark ? mark.offsetLeft + mark.offsetWidth / 2 : line.offsetWidth / 2),
+          focusY:
+            line.offsetTop +
+            (mark ? mark.offsetTop + mark.offsetHeight / 2 : line.offsetHeight / 2),
+        },
+      ]
+    })
   }, [])
 
   // Đo các dòng, đặt kính lên dòng đầu; đo lại khi khung đổi cỡ (cỡ chữ theo màn hình, font tải xong).
@@ -320,22 +311,21 @@ export function CvLens() {
         </div>
       </div>
 
-      <div className="lens-panel rounded-panel border border-white/20 bg-brand-950 px-6 py-3 text-white">
-        <p className="text-xs font-semibold text-note-yellow">
-          Câu hỏi {DOMAIN_LABEL[line.domain].toLowerCase()} · CV mẫu minh hoạ
-        </p>
+      {/* relative z-10: tay cầm kính chui xuống dưới ô câu hỏi, không che câu vừa hiện ra. */}
+      <div className="lens-panel relative z-10 rounded-panel border border-white/20 bg-brand-950 px-4 py-3 text-white sm:px-6">
         <p
           aria-live={isTouring ? 'off' : 'polite'}
-          className="mt-1 min-h-[3lh] text-lg leading-snug font-semibold"
+          className="min-h-[3lh] text-base leading-snug font-semibold"
         >
           {/* key đổi theo dòng để chữ hiện lại lần lượt như người phỏng vấn đang hỏi. */}
           <span key={active}>
             <Words text={line.question} />
           </span>
         </p>
-        <div className="mt-2 flex items-center justify-between gap-4 text-xs text-brand-200">
+        <div className="mt-1 flex items-center justify-between gap-3 text-xs text-brand-200">
           <p>
-            Dòng {active + 1} / {LINES.length}
+            <span className="font-semibold text-note-yellow">{DOMAIN_LABEL[line.domain]}</span> · ví
+            dụ · {active + 1}/{LINES.length}
           </p>
           <button
             type="button"

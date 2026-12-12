@@ -224,7 +224,13 @@
 @layer components {
   /* Cột của kính lúp: cỡ chữ ở đây quyết định bề ngang của tờ CV và ô câu hỏi bên dưới. */
   .lens-col {
-    font-size: min(0.9375rem, 1.5svh, 2.3vw);
+    font-size: min(0.9375rem, 1.2svh, 2.3vw);
+  }
+
+  @media (min-width: 64rem) {
+    .lens-col {
+      font-size: min(0.9375rem, 1.65svh);
+    }
   }
 
   .lens-frame {

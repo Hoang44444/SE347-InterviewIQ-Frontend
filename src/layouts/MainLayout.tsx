@@ -56,7 +56,7 @@ export function MainLayout() {
   }
 
   return (
-    <div className={cn('flex min-h-screen flex-col', isHome && 'bg-brand-950')}>
+    <div className={cn('flex min-h-screen flex-col', isHome && 'bg-brand-950 bg-lens-stage')}>
       {/* Nền studio đặt ở layout để không gắn lại khi chuyển giữa các trang làm việc. */}
       {!isHome && <StudioBackdrop light="quiet" />}
       {/* contents: chỉ để đổi màu cho thanh điều hướng, không tạo khung làm hỏng sticky. */}
