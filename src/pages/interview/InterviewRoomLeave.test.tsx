@@ -20,13 +20,13 @@ beforeEach(() => {
 const question = 'Rời phòng phỏng vấn?'
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-async function openLobby() {
+async function openLobby(service = roomService()) {
   render(
     <ToastProvider>
       <TestRouter>
         <Link to="/elsewhere">Trang khác</Link>
         <Routes>
-          <Route path="/" element={<InterviewRoom id="session" service={roomService()} />} />
+          <Route path="/" element={<InterviewRoom id="session" service={service} />} />
           <Route path="/elsewhere" element={<p>Đã rời phòng</p>} />
         </Routes>
       </TestRouter>
@@ -34,8 +34,8 @@ async function openLobby() {
   )
   return screen.findByRole('button', { name: 'Bắt đầu phỏng vấn' })
 }
-async function startInterview() {
-  const start = await openLobby()
+async function startInterview(service = roomService()) {
+  const start = await openLobby(service)
   click('Bật camera và micro')
   await waitFor(() => expect(start).toBeEnabled())
   fireEvent.click(start)
@@ -89,4 +89,23 @@ test('leaving after the interview is submitted does not ask', async () => {
   navigateAway()
 
   expect(await screen.findByText('Đã rời phòng')).toBeInTheDocument()
+})
+
+test('leaving while a video is still uploading says it will be lost', async () => {
+  const service = roomService()
+  vi.mocked(service.uploadAnswerVideo).mockReturnValue(new Promise(() => {}))
+  await startInterview(service)
+  click('Bắt đầu ghi')
+  click('Nộp câu trả lời')
+  await screen.findByRole('heading', { name: 'Second question' })
+  navigateAway()
+
+  expect(
+    await screen.findByText(
+      /Còn 1 video chưa tải xong. Rời phòng bây giờ thì câu đó không được lưu/,
+    ),
+  ).toBeInTheDocument()
+  const closeTab = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(closeTab)
+  expect(closeTab.defaultPrevented).toBe(true)
 })

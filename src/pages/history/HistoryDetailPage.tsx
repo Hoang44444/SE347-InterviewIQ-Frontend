@@ -6,7 +6,16 @@ import {
   HistoryResultPanel,
   HistoryTimeline,
 } from '@/components/history'
-import { Badge, Button, Card, EmptyState, PageHeader, Spinner, Stack } from '@/components/ui'
+import {
+  Badge,
+  Button,
+  buttonClass,
+  Card,
+  EmptyState,
+  PageHeader,
+  Spinner,
+  Stack,
+} from '@/components/ui'
 import { SESSION_STATUS_LABEL, SESSION_STATUS_TONE } from '@/constants/interview'
 import { SCORING_STREAM_STATUS_LABEL } from '@/constants/scoring'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -94,10 +103,7 @@ export function HistoryDetailPage() {
           title="Không tìm thấy buổi phỏng vấn"
           description="Buổi này không tồn tại hoặc không thuộc tài khoản của bạn."
           action={
-            <Link
-              to={ROUTES.history}
-              className="inline-flex h-10 items-center justify-center rounded-control bg-brand-600 px-4 text-sm font-medium text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-            >
+            <Link to={ROUTES.history} className={buttonClass()}>
               Về danh sách
             </Link>
           }

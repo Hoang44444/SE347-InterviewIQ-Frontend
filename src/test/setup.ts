@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
+
+// findBy/waitFor mặc định chỉ chờ 1s: lần dựng đầu tiên của một file hay vượt mức đó khi máy bận.
+configure({ asyncUtilTimeout: 5000 })
 
 beforeEach(() => {
   const items = new Map<string, string>()

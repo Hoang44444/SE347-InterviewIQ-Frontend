@@ -26,7 +26,7 @@ const DOT: Record<StepState, string> = {
 
 const MARK: Record<StepState, string> = {
   done: 'M4.5 10.5l3.5 3.5 7.5-8',
-  current: 'M10 6v4.5l2.5 1.5',
+  current: 'M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M10 6.5V10l2.5 1.5',
   todo: 'M10 10h.01',
   failed: 'M6.5 6.5l7 7M13.5 6.5l-7 7',
 }

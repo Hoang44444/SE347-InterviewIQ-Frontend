@@ -9,6 +9,7 @@
 export { Avatar, type AvatarProps } from './Avatar'
 export { Badge, type BadgeProps } from './Badge'
 export { Button, type ButtonProps } from './Button'
+export { buttonClass, type ButtonSize, type ButtonVariant } from './button-styles'
 export { Card, type CardProps } from './Card'
 export { Container, type ContainerProps } from './Container'
 export { EmptyState, type EmptyStateProps } from './EmptyState'

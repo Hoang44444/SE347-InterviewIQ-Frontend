@@ -19,7 +19,7 @@ function trackState(stream: MediaStream | null, kind: 'video' | 'audio', isReque
 
 const ICON: Record<CheckState, ReactNode> = {
   ok: <path d="M4.5 10.5l3.5 3.5 7.5-8" />,
-  pending: <path d="M10 5v5l3 2" />,
+  pending: <path d="M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M10 6.5V10l2.5 1.5" />,
   off: <path d="M6 6l8 8M14 6l-8 8" />,
 }
 

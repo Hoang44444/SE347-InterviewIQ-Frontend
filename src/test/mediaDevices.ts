@@ -9,8 +9,10 @@ export function mockMediaDevices() {
     }
     state: RecordingState = 'inactive'
     mimeType = 'video/webm;codecs=vp9,opus'
-    constructor() {
+    options?: MediaRecorderOptions
+    constructor(_stream?: MediaStream, options?: MediaRecorderOptions) {
       super()
+      this.options = options
       FakeRecorder.instances.push(this)
     }
     start() {

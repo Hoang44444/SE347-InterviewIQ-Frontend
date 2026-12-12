@@ -41,17 +41,13 @@ async function startVideo() {
 function submitAnswer() {
   fireEvent.click(screen.getByRole('button', { name: 'Nộp câu trả lời' }))
 }
+/** Nộp xong là phòng sang câu tiếp ngay, việc tải lên chạy nền. */
 async function saveVideo() {
   await startVideo()
   submitAnswer()
-  await waitFor(() =>
-    expect(
-      screen.queryByText('Đang lưu câu trả lời', { selector: 'p[role="status"]' }),
-    ).not.toBeInTheDocument(),
-  )
 }
 
-test('requires video, preserves empty transcript and advances only after PUT success', async () => {
+test('requires video, then moves on at once while the answer uploads in the background', async () => {
   const service = roomService()
   const pending = deferred<Answer>()
   vi.mocked(service.submitAnswer).mockReturnValueOnce(pending.promise)
@@ -61,27 +57,41 @@ test('requires video, preserves empty transcript and advances only after PUT suc
   submitAnswer()
   await screen.findByText('Cần có video')
   expect(service.getAnswerSignedParams).not.toHaveBeenCalled()
-  await startVideo()
-  submitAnswer()
-  expect(
-    await screen.findByText('Đang lưu câu trả lời', { selector: 'p[role="status"]' }),
-  ).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'First question' })).toBeInTheDocument()
+
+  await saveVideo()
+  expect(await screen.findByRole('heading', { name: 'Second question' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox')).toBeEnabled()
+  expect(screen.getByText('Đang tải 1 video')).toBeInTheDocument()
+})
+
+test('cannot submit the interview until every queued video is saved', async () => {
+  const service = roomService()
+  const pending = deferred<Answer>()
+  vi.mocked(service.submitAnswer).mockReturnValueOnce(pending.promise)
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByRole('heading', { name: 'Second question' })
+  await saveVideo()
+  expect(await screen.findByText('Đang tải 2 video')).toBeInTheDocument()
   expect(screen.getByRole('textbox')).toBeDisabled()
-  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true })
+  expect(screen.getByRole('button', { name: 'Nộp bài phỏng vấn' })).toBeDisabled()
   expect(service.submitAnswer).toHaveBeenCalledTimes(1)
+
   await act(async () => {
     pending.resolve(answer)
   })
-  expect(await screen.findByRole('heading', { name: 'Second question' })).toBeInTheDocument()
-  expect(service.submitAnswer).toHaveBeenCalledWith('session', 'one', {
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Nộp bài phỏng vấn' })).toBeEnabled(),
+  )
+  expect(screen.queryByText(/Đang tải \d video/)).not.toBeInTheDocument()
+  expect(service.submitAnswer).toHaveBeenNthCalledWith(1, 'session', 'one', {
     cloudinaryPublicId: 'interview-answers/user/session/question/upload',
     transcript: '',
   })
-  expect(screen.getByRole('button', { name: 'Nộp bài phỏng vấn' })).toBeDisabled()
+  expect(service.submitAnswer).toHaveBeenCalledTimes(2)
 })
 
-test('failed PUT keeps recording/transcript and retry saves without uploading again', async () => {
+test('a failed upload can be retried from another question without uploading again', async () => {
   const service = roomService()
   vi.mocked(service.submitAnswer).mockRejectedValueOnce({
     status: 500,
@@ -89,20 +99,71 @@ test('failed PUT keeps recording/transcript and retry saves without uploading ag
   })
   await openRoom(service)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: ' answer\n' } })
-  await startVideo()
-  submitAnswer()
+  await saveVideo()
+
   expect(
-    await screen.findByText('Save unavailable', { selector: 'p[role="alert"]' }),
+    await screen.findByText(/Save unavailable/, { selector: 'p[role="alert"]' }),
   ).toBeInTheDocument()
-  expect(screen.getByRole('textbox')).toHaveValue(' answer\n')
-  expect(screen.getByLabelText('Xem lại bản ghi câu 1')).toBeInTheDocument()
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: ' edited ' } })
-  submitAnswer()
-  await screen.findByRole('heading', { name: 'Second question' })
+  expect(screen.getByRole('heading', { name: 'Second question' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Nộp bài phỏng vấn' })).toBeDisabled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại câu 1' }))
+  await waitFor(() =>
+    expect(screen.queryByText(/Save unavailable/, { selector: 'p[role="alert"]' })).toBeNull(),
+  )
   expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(1)
   expect(service.submitAnswer).toHaveBeenLastCalledWith('session', 'one', {
     cloudinaryPublicId: 'interview-answers/user/session/question/upload',
-    transcript: ' edited ',
+    transcript: ' answer\n',
+  })
+})
+
+test('retrying from the list sends the latest take, not the one that failed', async () => {
+  const service = roomService()
+  const failure = { status: 500, message: 'Save unavailable' }
+  vi.mocked(service.submitAnswer).mockRejectedValueOnce(failure).mockRejectedValueOnce(failure)
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByRole('heading', { name: 'Second question' })
+  await saveVideo()
+  await screen.findByText('2 video chưa lưu được')
+
+  // Câu 1: ghi lại nhưng chưa bấm nộp, rồi sang câu 2 và thử lại câu 1 từ danh sách.
+  fireEvent.click(screen.getByRole('button', { name: 'Mở câu 1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ghi lại' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu ghi lại' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Dừng ghi' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Mở câu 2' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại câu 1' }))
+
+  await waitFor(() => expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(3))
+  const blobs = vi.mocked(service.uploadAnswerVideo).mock.calls.map((call) => call[1].blob)
+  expect(blobs[2]).not.toBe(blobs[0])
+})
+
+test('a failed question can be reopened, edited and sent again, then returns to the next one', async () => {
+  const service = roomService()
+  vi.mocked(service.submitAnswer).mockRejectedValueOnce({
+    status: 500,
+    message: 'Save unavailable',
+  })
+  await openRoom(service)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'first' } })
+  await saveVideo()
+  await screen.findByText(/Save unavailable/, { selector: 'p[role="alert"]' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mở câu 1' }))
+  expect(screen.getByRole('heading', { name: 'First question' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox')).toHaveValue('first')
+  expect(screen.getByLabelText('Xem lại bản ghi câu 1')).toBeInTheDocument()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'edited' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lưu lại' }))
+
+  expect(await screen.findByRole('heading', { name: 'Second question' })).toBeInTheDocument()
+  await waitFor(() => expect(service.submitAnswer).toHaveBeenCalledTimes(2))
+  expect(service.submitAnswer).toHaveBeenLastCalledWith('session', 'one', {
+    cloudinaryPublicId: 'interview-answers/user/session/question/upload',
+    transcript: 'edited',
   })
 })
 
@@ -267,4 +328,108 @@ test('omits the history detail link when the demo room completes scoring', async
   expect(await screen.findByText('Đã chấm điểm xong')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Xem kết quả chi tiết' })).not.toBeInTheDocument()
   expect(screen.getByText(/Phiên demo đã chấm xong/)).toBeInTheDocument()
+})
+
+test('reopening the first question moves focus to it and marks it current', async () => {
+  const service = roomService()
+  vi.mocked(service.submitAnswer).mockRejectedValueOnce({
+    status: 500,
+    message: 'Save unavailable',
+  })
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByText(/Save unavailable/, { selector: 'p[role="alert"]' })
+
+  // Nút vừa bấm sẽ biến mất, nên focus phải được chuyển đi chứ không rơi về body.
+  const open = screen.getByRole('button', { name: 'Mở câu 1' })
+  open.focus()
+  fireEvent.click(open)
+
+  expect(screen.getByRole('region', { name: 'Câu hỏi hiện tại' }).parentElement).toHaveFocus()
+  const steps = within(screen.getByRole('list', { name: 'Tiến độ câu hỏi' })).getAllByRole(
+    'listitem',
+  )
+  expect(steps[0]).toHaveAttribute('aria-current', 'step')
+  expect(steps[0]).toHaveTextContent('chưa lưu được')
+})
+
+test('on a narrow screen the next question scrolls the camera back under it', async () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  const scrollIntoView = vi.fn()
+  Element.prototype.scrollIntoView = scrollIntoView
+  await openRoom(roomService())
+  scrollIntoView.mockClear()
+
+  await saveVideo()
+  await screen.findByRole('heading', { name: 'Second question' })
+
+  expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+})
+
+test('retrying from the list keeps keyboard focus there, even after the list empties', async () => {
+  const service = roomService()
+  const retry = deferred<Answer>()
+  vi.mocked(service.submitAnswer)
+    .mockRejectedValueOnce({ status: 500, message: 'Save unavailable' })
+    .mockReturnValueOnce(retry.promise)
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByText(/Save unavailable/, { selector: 'p[role="alert"]' })
+
+  const button = screen.getByRole('button', { name: 'Thử lại câu 1' })
+  button.focus()
+  fireEvent.click(button)
+
+  const list = screen.getByRole('list', { name: 'Câu trả lời đang tải lên' })
+  expect(document.activeElement).not.toBe(document.body)
+  expect(document.activeElement).toContainElement(list)
+
+  await act(async () => {
+    retry.resolve(answer)
+  })
+  await waitFor(() => expect(list).not.toBeInTheDocument())
+  expect(document.activeElement).not.toBe(document.body)
+})
+
+test('the lobby puts the camera first, and starting does not remount it', async () => {
+  renderLobby(roomService())
+  const lobby = await screen.findByRole('heading', { name: 'Phòng chờ' })
+  const camera = screen.getByRole('region', { name: 'Camera và bản ghi' })
+  expect(camera.compareDocumentPosition(lobby)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Bật camera và micro' }))
+  const start = screen.getByRole('button', { name: 'Bắt đầu phỏng vấn' })
+  await waitFor(() => expect(start).toBeEnabled())
+  fireEvent.click(start)
+
+  const question = screen.getByRole('region', { name: 'Câu hỏi hiện tại' })
+  expect(screen.getByRole('region', { name: 'Camera và bản ghi' })).toBe(camera)
+  expect(question.compareDocumentPosition(camera)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+})
+
+test('while scoring runs the screen says how long it takes', async () => {
+  const service = roomService()
+  vi.mocked(service.getScoringJobStatus).mockResolvedValue({
+    jobId: 'job',
+    sessionId: 'session',
+    status: 'PROCESSING',
+    createdAt: '2026-10-12',
+    completedAt: null,
+  })
+  await openRoom(service)
+  await saveVideo()
+  await screen.findByRole('heading', { name: 'Second question' })
+  await saveVideo()
+  const finish = screen.getByRole('button', { name: 'Nộp bài phỏng vấn' })
+  await waitFor(() => expect(finish).toBeEnabled())
+  fireEvent.click(finish)
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận nộp' }))
+
+  expect(await screen.findByText(/thường mất vài phút/)).toBeInTheDocument()
+  expect(screen.queryByText(/Theo dõi tiến độ/)).not.toBeInTheDocument()
 })

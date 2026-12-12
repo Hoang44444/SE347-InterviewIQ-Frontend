@@ -6,7 +6,7 @@ import { useAnswerSubmission } from './useAnswerSubmission'
 import { answer, deferred, recording, signedParams } from '@/test/interviewFixtures'
 import { roomService } from '@/test/roomService'
 import type { EmotionSummary } from '@/types/emotion'
-import type { Answer } from '@/types/interview'
+import type { Answer, InterviewRoomService } from '@/types/interview'
 
 const emotionSummary: EmotionSummary = {
   sampleIntervalMs: 2000,
@@ -18,65 +18,107 @@ const emotionSummary: EmotionSummary = {
   timeline: [{ t: 0, state: 'neutral', gazeAway: false }],
 }
 
-test('sends the emotion summary with the answer, and leaves it out when there is none', async () => {
-  const service = roomService()
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
+function setup(service: InterviewRoomService = roomService()) {
+  const view = renderHook(() => useAnswerSubmission('session', service))
+  return { service, ...view }
+}
+
+type Hook = ReturnType<typeof setup>['result']
+
+/** Xếp một câu vào hàng đợi và chờ nó chạy xong (kể cả khi lỗi). */
+async function send(result: Hook, ...args: Parameters<Hook['current']['enqueue']>) {
+  let outcome: unknown
   await act(async () => {
-    await result.current.save('one', 'text', recording(), emotionSummary)
+    outcome = await result.current.enqueue(...args)?.catch((cause: unknown) => cause)
   })
+  return outcome
+}
+
+test('sends the emotion summary with the answer, and leaves it out when there is none', async () => {
+  const { service, result } = setup()
+  await send(result, 'one', 'text', recording(), emotionSummary)
   expect(service.submitAnswer).toHaveBeenLastCalledWith('session', 'one', {
     cloudinaryPublicId: signedParams.cloudinaryPublicId,
     transcript: 'text',
     emotionSummary,
   })
 
-  const other = roomService()
-  const second = renderHook(() => useAnswerSubmission('session', other))
-  await act(async () => {
-    await second.result.current.save('one', 'text', recording(), null)
-  })
-  expect(other.submitAnswer).toHaveBeenLastCalledWith('session', 'one', {
+  await send(result, 'two', 'text', recording('two'), null)
+  expect(service.submitAnswer).toHaveBeenLastCalledWith('session', 'two', {
     cloudinaryPublicId: signedParams.cloudinaryPublicId,
     transcript: 'text',
   })
 })
 
-test('keeps uploaded asset for a failed PUT and changed transcript, saves full response', async () => {
+test('uploads one answer at a time, in the order they were queued', async () => {
+  const service = roomService()
+  const first = deferred<string>()
+  vi.mocked(service.uploadAnswerVideo).mockReturnValueOnce(first.promise)
+  const { result } = setup(service)
+
+  await act(async () => {
+    void result.current.enqueue('one', '', recording('one'))
+    void result.current.enqueue('two', '', recording('two'))
+  })
+  expect(result.current.uploads.one.status).toBe('uploading')
+  expect(result.current.uploads.two.status).toBe('queued')
+  expect(result.current.pendingCount).toBe(2)
+  expect(service.getAnswerSignedParams).toHaveBeenCalledTimes(1)
+
+  await act(async () => {
+    first.resolve(signedParams.cloudinaryPublicId)
+  })
+  expect(vi.mocked(service.submitAnswer).mock.calls.map((call) => call[1])).toEqual(['one', 'two'])
+  expect(result.current.uploads).toEqual({})
+  expect(result.current.pendingCount).toBe(0)
+  expect(Object.keys(result.current.savedAnswers)).toEqual(['one', 'two'])
+})
+
+test('a failed job does not stop the queue and can be queued again', async () => {
   const service = roomService()
   vi.mocked(service.submitAnswer).mockRejectedValueOnce({ status: 500, message: 'Save failed' })
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
-  const file = recording()
+  const { result } = setup(service)
+  const file = recording('one')
+
   await act(async () => {
-    await expect(result.current.save('one', ' first ', file)).rejects.toMatchObject({ status: 500 })
+    result.current.enqueue('one', ' first ', file, emotionSummary)?.catch(() => {})
+    void result.current.enqueue('two', '', recording('two'))
   })
-  expect(result.current.savedAnswers).toEqual({})
-  await act(async () => {
-    await result.current.save('one', ' edited\n', file)
-  })
-  expect(service.getAnswerSignedParams).toHaveBeenCalledTimes(1)
-  expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(1)
+  expect(result.current.uploads).toEqual({ one: { status: 'failed', error: 'Save failed' } })
+  expect(result.current.savedAnswers.two).toBeDefined()
+  expect(result.current.pendingCount).toBe(0)
+
+  await send(result, 'one', ' first ', file, emotionSummary)
+  expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(2)
   expect(service.submitAnswer).toHaveBeenLastCalledWith('session', 'one', {
     cloudinaryPublicId: signedParams.cloudinaryPublicId,
-    transcript: ' edited\n',
+    transcript: ' first ',
+    emotionSummary,
   })
+  expect(result.current.uploads).toEqual({})
+})
+
+test('keeps the uploaded asset for a failed PUT when only the transcript changes', async () => {
+  const service = roomService()
+  vi.mocked(service.submitAnswer).mockRejectedValueOnce({ status: 500, message: 'Save failed' })
+  const { result } = setup(service)
+  const file = recording()
+  await send(result, 'one', ' first ', file)
+  expect(result.current.savedAnswers).toEqual({})
+
+  await send(result, 'one', ' edited\n', file)
+  expect(service.getAnswerSignedParams).toHaveBeenCalledTimes(1)
+  expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(1)
   expect(result.current.savedAnswers.one).toEqual({ ...answer, transcript: ' edited\n' })
 })
 
-test('a successful retake requires a new signed asset', async () => {
+test('a retake after a failure requires a new signed asset', async () => {
   const service = roomService()
   vi.mocked(service.submitAnswer).mockRejectedValueOnce({ status: 500, message: 'Save failed' })
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
-  await act(async () => {
-    await expect(result.current.save('one', '', recording())).rejects.toMatchObject({ status: 500 })
-  })
-  vi.mocked(service.getAnswerSignedParams).mockResolvedValue({
-    ...signedParams,
-    cloudinaryPublicId: 'new-asset',
-  })
+  const { result } = setup(service)
+  await send(result, 'one', '', recording())
   vi.mocked(service.uploadAnswerVideo).mockResolvedValue('new-asset')
-  await act(async () => {
-    await result.current.save('one', '', recording())
-  })
+  await send(result, 'one', '', recording())
   expect(service.getAnswerSignedParams).toHaveBeenCalledTimes(2)
   expect(service.submitAnswer).toHaveBeenLastCalledWith('session', 'one', {
     cloudinaryPublicId: 'new-asset',
@@ -84,91 +126,69 @@ test('a successful retake requires a new signed asset', async () => {
   })
 })
 
-test('upload errors require manual retry and never mark the question answered', async () => {
-  const service = roomService()
-  vi.mocked(service.uploadAnswerVideo).mockRejectedValueOnce(new Error('Upload failed'))
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
-  const file = recording()
-  await act(async () => {
-    await expect(result.current.save('one', '', file)).rejects.toThrow('Upload failed')
-  })
-  expect(service.submitAnswer).not.toHaveBeenCalled()
-  expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(1)
-  expect(result.current.savedAnswers).toEqual({})
-  await act(async () => {
-    await result.current.save('one', '', file)
-  })
-  expect(service.uploadAnswerVideo).toHaveBeenCalledTimes(2)
-  expect(result.current.savedAnswers.one.transcript).toBe('')
-})
-
-test('rejects missing video and overlong transcript but accepts exactly 50000 characters', async () => {
-  const service = roomService()
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
-  await act(async () => {
-    await expect(result.current.save('one', '', undefined)).rejects.toThrow()
-  })
-  await act(async () => {
-    await expect(result.current.save('one', 'a'.repeat(50001), recording())).rejects.toThrow()
-  })
+test('rejects missing video and overlong transcript before queueing, accepts exactly 50000', async () => {
+  const { service, result } = setup()
+  expect(() => result.current.enqueue('one', '', undefined)).toThrow()
+  expect(() => result.current.enqueue('one', '', recording('two'))).toThrow()
+  expect(() => result.current.enqueue('one', 'a'.repeat(50001), recording())).toThrow()
+  expect(result.current.uploads).toEqual({})
   expect(service.getAnswerSignedParams).not.toHaveBeenCalled()
-  await act(async () => {
-    await result.current.save('one', 'a'.repeat(50000), recording())
-  })
+
+  await send(result, 'one', 'a'.repeat(50000), recording())
   expect(result.current.savedAnswers.one.transcript).toHaveLength(50000)
 })
 
-test('ignores duplicate actions and cannot overwrite an already saved answer', async () => {
+test('a queued or saved question cannot be queued again', async () => {
   const service = roomService()
   const pending = deferred<Answer>()
   vi.mocked(service.submitAnswer).mockReturnValue(pending.promise)
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
-  let save!: Promise<Answer | null>
+  const { result } = setup(service)
   await act(async () => {
-    save = result.current.save('one', '', recording())
-    await Promise.resolve()
+    void result.current.enqueue('one', '', recording())
   })
-  expect(result.current.phase).toBe('saving')
-  await act(async () => {
-    expect(await result.current.save('one', 'duplicate', recording())).toBeNull()
-  })
-  expect(result.current.savedAnswers).toEqual({})
+  expect(result.current.uploads.one.status).toBe('saving')
+  expect(result.current.enqueue('one', 'duplicate', recording())).toBeNull()
+
   await act(async () => {
     pending.resolve(answer)
-    await save
   })
-  await act(async () => {
-    expect(await result.current.save('one', 'edit', recording())).toBeNull()
-  })
+  expect(result.current.enqueue('one', 'edit', recording())).toBeNull()
   expect(service.submitAnswer).toHaveBeenCalledTimes(1)
 })
 
-test.each([404, 409])('blocks further answer submissions on HTTP %s', async (status) => {
+test.each([404, 409])('HTTP %s stops the whole queue', async (status) => {
   const service = roomService()
   vi.mocked(service.getAnswerSignedParams).mockRejectedValueOnce({ status, message: 'Unavailable' })
-  const { result } = renderHook(() => useAnswerSubmission('session', service))
+  const { result } = setup(service)
   await act(async () => {
-    await expect(result.current.save('one', '', recording())).rejects.toMatchObject({ status })
+    result.current.enqueue('one', '', recording('one'))?.catch(() => {})
+    void result.current.enqueue('two', '', recording('two'))
   })
+
   expect(result.current.blocked).toBe(true)
-  await act(async () => {
-    expect(await result.current.save('one', '', recording())).toBeNull()
-  })
+  expect(result.current.error).not.toBe('')
+  expect(result.current.uploads.one.status).toBe('failed')
+  expect(result.current.uploads.two.status).toBe('failed')
+  expect(result.current.enqueue('two', '', recording('two'))).toBeNull()
   expect(service.getAnswerSignedParams).toHaveBeenCalledTimes(1)
 })
 
-test('stops the upload/save pipeline when the room is unmounted during signing', async () => {
+test('stops the pipeline when the room is unmounted during signing', async () => {
   const service = roomService()
   const signing = deferred<typeof signedParams>()
   vi.mocked(service.getAnswerSignedParams).mockReturnValue(signing.promise)
-  const { result, unmount } = renderHook(() => useAnswerSubmission('session', service))
-  let saving!: Promise<Answer | null>
+  const { result, unmount } = setup(service)
+  let first!: Promise<Answer | null> | null
+  let second!: Promise<Answer | null> | null
   await act(async () => {
-    saving = result.current.save('one', '', recording())
+    first = result.current.enqueue('one', '', recording('one'))
+    second = result.current.enqueue('two', '', recording('two'))
   })
   unmount()
   signing.resolve(signedParams)
-  expect(await saving).toBeNull()
+  expect(await first).toBeNull()
+  expect(await second).toBeNull()
   expect(service.uploadAnswerVideo).not.toHaveBeenCalled()
   expect(service.submitAnswer).not.toHaveBeenCalled()
+  expect(service.getAnswerSignedParams).toHaveBeenCalledTimes(1)
 })

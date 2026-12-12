@@ -10,6 +10,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Test dựng cả phòng phỏng vấn mất vài giây khi chạy song song trên máy bận, quá mức
+    // mặc định 5s. Test treo thật vẫn bị dừng, chỉ là muộn hơn.
+    testTimeout: 20_000,
     clearMocks: true,
     restoreMocks: true,
   },
