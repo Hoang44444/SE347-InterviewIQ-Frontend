@@ -297,7 +297,7 @@ export function CvLens() {
   return (
     <section
       aria-label="Ví dụ câu hỏi phỏng vấn"
-      className="lens-col flex w-full flex-col items-center gap-3"
+      className="lens-col flex w-full flex-col items-center gap-3 max-lg:[@media(max-height:740px)]:gap-2"
     >
       <div
         onPointerMove={handlePointer}
@@ -315,7 +315,7 @@ export function CvLens() {
       <div className="lens-panel relative z-10 rounded-panel border border-white/20 bg-brand-950 px-4 py-3 text-white sm:px-6">
         <p
           aria-live={isTouring ? 'off' : 'polite'}
-          className="min-h-[3lh] text-base leading-snug font-semibold"
+          className="min-h-[3lh] text-base leading-snug font-semibold max-lg:[@media(max-height:740px)]:min-h-[2lh] max-lg:[@media(max-height:740px)]:text-sm"
         >
           {/* key đổi theo dòng để chữ hiện lại lần lượt như người phỏng vấn đang hỏi. */}
           <span key={active}>
@@ -323,7 +323,7 @@ export function CvLens() {
           </span>
         </p>
         <div className="mt-1 flex items-center justify-between gap-3 text-xs text-brand-200">
-          <p>
+          <p className="whitespace-nowrap">
             <span className="font-semibold text-note-yellow">{DOMAIN_LABEL[line.domain]}</span> · ví
             dụ · {active + 1}/{LINES.length}
           </p>

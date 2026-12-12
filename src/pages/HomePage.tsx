@@ -11,7 +11,7 @@ function StartLink() {
   return (
     <TransitionLink
       to={isAuthenticated ? ROUTES.interviews : ROUTES.register}
-      className="group inline-flex min-h-14 items-center gap-2 rounded-full bg-note-yellow px-8 text-lg font-bold text-brand-950 shadow-popover transition duration-200 ease-out-soft hover:bg-white hover:shadow-modal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.97]"
+      className="group inline-flex min-h-14 max-lg:[@media(max-height:740px)]:min-h-12 items-center gap-2 rounded-full bg-note-yellow px-8 text-lg font-bold text-brand-950 shadow-popover transition duration-200 ease-out-soft hover:bg-white hover:shadow-modal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.97]"
     >
       {isAuthenticated ? 'Vào luyện tập' : 'Thử với CV của bạn'}
       <svg

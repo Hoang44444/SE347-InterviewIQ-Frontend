@@ -239,9 +239,10 @@
     width: 31em;
   }
 
+  /* Rộng bằng tờ CV; trên điện thoại cỡ chữ rất nhỏ nên ô câu hỏi được rộng hơn tờ CV. */
   .lens-panel {
-    width: 31em;
-    max-width: 100%;
+    width: 100%;
+    max-width: max(31em, 21rem);
   }
 
   .cv-sheet {
