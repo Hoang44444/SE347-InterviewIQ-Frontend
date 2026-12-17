@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
-import { OtpInput, RegisterSteps } from '@/components/auth'
+import { AuthHeading, AuthSubmitButton, MailIcon, OtpInput, RegisterSteps } from '@/components/auth'
 import { Button, Stack } from '@/components/ui'
 import { APP_NAME } from '@/constants'
 import {
@@ -19,21 +19,6 @@ import { authService } from '@/services/authService'
 import { getErrorMessage, isApiError } from '@/utils/apiError'
 import { formatDuration } from '@/utils/format'
 import { pendingRegistration } from '@/utils/pendingRegistration'
-
-function MailIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="size-6" aria-hidden>
-      <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-      <path
-        d="M3.5 7l8.5 6 8.5-6"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
 
 export function VerifyRegistrationPage() {
   useDocumentTitle('Xác nhận email')
@@ -161,17 +146,11 @@ export function VerifyRegistrationPage() {
     <Stack gap="lg">
       <RegisterSteps current={2} />
 
-      <div className="flex flex-col items-center text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-          <MailIcon />
-        </span>
-        <h1 className="mt-4 text-xl font-semibold text-content">Xác nhận email</h1>
-        <p className="mt-1 text-sm text-content-muted">
-          Nhập mã {OTP_LENGTH} số vừa được gửi tới{' '}
-          <span className="font-medium break-all text-content">{pending.email}</span>. Mã có hiệu
-          lực trong {OTP_TTL_MINUTES} phút.
-        </p>
-      </div>
+      <AuthHeading title="Xác nhận email" icon={<MailIcon />}>
+        Nhập mã {OTP_LENGTH} số vừa được gửi tới{' '}
+        <span className="font-medium break-all text-content">{pending.email}</span>. Mã có hiệu lực
+        trong {OTP_TTL_MINUTES} phút.
+      </AuthHeading>
 
       <form noValidate onSubmit={handleSubmit}>
         <Stack gap="md">
@@ -184,14 +163,9 @@ export function VerifyRegistrationPage() {
             disabled={isVerifying}
             autoFocus
           />
-          <Button
-            type="submit"
-            isLoading={isVerifying}
-            disabled={otp.length !== OTP_LENGTH}
-            fullWidth
-          >
+          <AuthSubmitButton isLoading={isVerifying} disabled={otp.length !== OTP_LENGTH}>
             Xác nhận và tạo tài khoản
-          </Button>
+          </AuthSubmitButton>
         </Stack>
       </form>
 

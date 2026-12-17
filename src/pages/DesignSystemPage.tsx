@@ -205,6 +205,8 @@ export function DesignSystemPage() {
             <Button variant="ghost">Ghost</Button>
             <Button variant="danger">Danger</Button>
             <Button variant="link">Link</Button>
+            {/* Hành động chính màu vàng trên các màn phòng đêm, tối đa một mỗi màn (DESIGN.md). */}
+            <Button variant="accent">Accent</Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

@@ -65,3 +65,29 @@ export interface ChangePasswordPayload {
   currentPassword: string
   newPassword: string
 }
+
+/** Quên mật khẩu bước 1: xin OTP qua email. */
+export interface ForgotPasswordPayload {
+  email: string
+}
+
+/** Quên mật khẩu bước 2: đổi OTP lấy token đặt mật khẩu. */
+export interface VerifyPasswordResetOtpPayload {
+  email: string
+  otp: string
+}
+
+/**
+ * Token một lần cho bước đặt mật khẩu mới, sống 10 phút.
+ * CHỈ giữ trong state của luồng, không ghi xuống localStorage.
+ */
+export interface PasswordResetToken {
+  resetToken: string
+}
+
+/** Quên mật khẩu bước 3: đặt mật khẩu mới bằng token vừa nhận. */
+export interface ResetPasswordPayload {
+  email: string
+  resetToken: string
+  newPassword: string
+}

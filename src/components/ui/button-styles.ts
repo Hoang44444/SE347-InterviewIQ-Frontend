@@ -7,9 +7,14 @@ import { cn } from '@/utils/cn'
  *  - ghost     : hành động nhẹ trong thanh công cụ, không cần viền
  *  - danger    : hành động phá huỷ (xoá, huỷ buổi phỏng vấn)
  *  - link      : trông như một đường dẫn, không có nền
+ *  - accent    : hành động chính màu vàng của các màn phòng đêm (DESIGN.md, mục "Màu trong
+ *                app"). Vàng chỉ dành cho hành động chính, nên mỗi màn tối đa một nút này.
  */
 const VARIANT_CLASS = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600',
+  // Rê chuột thì đậm thêm sang màu tay cầm kính để vẫn thấy được trên tờ giấy trắng.
+  accent:
+    'bg-note-yellow font-bold text-brand-950 shadow-popover hover:bg-lens-handle focus-visible:outline-brand-950',
   secondary:
     'bg-surface text-content ring-1 ring-border-strong hover:bg-surface-muted focus-visible:outline-brand-600',
   ghost: 'text-content-muted hover:bg-surface-sunken focus-visible:outline-brand-600',
