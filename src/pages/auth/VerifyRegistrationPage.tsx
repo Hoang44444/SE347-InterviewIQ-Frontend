@@ -20,6 +20,9 @@ import { getErrorMessage, isApiError } from '@/utils/apiError'
 import { formatDuration } from '@/utils/format'
 import { pendingRegistration } from '@/utils/pendingRegistration'
 
+/** Đủ để hiệu ứng gom ô thành dấu tick chạy xong (vẽ tick kết thúc ở khoảng 0,9 giây). */
+const VERIFIED_PAUSE = 1100
+
 function MailIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" className="size-6" aria-hidden>
@@ -47,7 +50,12 @@ export function VerifyRegistrationPage() {
   const [error, setError] = useState('')
   const [isVerifying, setIsVerifying] = useState(false)
   const [isResending, setIsResending] = useState(false)
+  const [isVerified, setIsVerified] = useState(false)
   const otpRef = useRef<HTMLInputElement>(null)
+
+  // Hẹn giờ chuyển trang sau hiệu ứng tick; rời trang sớm thì huỷ.
+  const leaveTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(leaveTimerRef.current), [])
 
   // F5 giữa chừng thì chờ tiếp phần còn lại, không cho gửi sớm rồi ăn lỗi 429.
   const [initialCooldown] = useState(() =>
@@ -107,11 +115,15 @@ export function VerifyRegistrationPage() {
     try {
       await verifyRegistration({ email: pending.email, otp: code }, pending.fullName)
       pendingRegistration.clear()
-      toast.success(
-        'Tạo tài khoản thành công',
-        `Chào mừng ${pending.fullName} đến với ${APP_NAME}.`,
-      )
-      navigate(ROUTES.dashboard, { replace: true })
+      // Cho sáu ô kịp gom thành dấu tick rồi mới chuyển trang.
+      setIsVerified(true)
+      leaveTimerRef.current = window.setTimeout(() => {
+        toast.success(
+          'Tạo tài khoản thành công',
+          `Chào mừng ${pending.fullName} đến với ${APP_NAME}.`,
+        )
+        navigate(ROUTES.dashboard, { replace: true })
+      }, VERIFIED_PAUSE)
     } catch (err) {
       handleVerifyError(err)
       setIsVerifying(false)
@@ -182,6 +194,7 @@ export function VerifyRegistrationPage() {
             onChange={handleOtpChange}
             error={error || undefined}
             disabled={isVerifying}
+            status={isVerified ? 'verified' : isVerifying ? 'checking' : 'idle'}
             autoFocus
           />
           <Button
