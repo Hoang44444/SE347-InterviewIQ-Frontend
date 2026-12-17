@@ -17,6 +17,10 @@ function renderHome(isAuthenticated = false) {
   )
 }
 
+function stepButton(name: string) {
+  return screen.getByRole('button', { name: new RegExp(name) })
+}
+
 test('khách chưa đăng nhập được mời đăng ký', () => {
   renderHome()
 
@@ -32,33 +36,40 @@ test('người đã đăng nhập được đưa vào phòng phỏng vấn thay 
   expect(screen.queryByRole('link', { name: 'Thử với CV của bạn' })).not.toBeInTheDocument()
 })
 
-test('mỗi dòng CV mẫu đi kèm một câu hỏi, đổi được lần lượt rồi quay vòng', () => {
+test('năm bước xếp theo thứ tự, mở sẵn bước đầu và chỉ một bước mở một lúc', () => {
   renderHome()
-  const sample = screen.getByRole('region', { name: 'Ví dụ câu hỏi phỏng vấn' })
-  const next = screen.getByRole('button', { name: 'Dòng tiếp theo' })
 
-  expect(sample).toHaveTextContent('Xây REST API bằng Node.js')
-  expect(sample).toHaveTextContent('Kỹ thuật · ví dụ · 1/5')
-  expect(sample).toHaveTextContent('truy vấn nào chạy chậm')
-
-  fireEvent.click(next)
-  expect(sample).toHaveTextContent('2/5')
-  expect(sample).toHaveTextContent('Vì sao bạn chọn JWT')
-
-  for (let step = 0; step < 3; step++) fireEvent.click(next)
-  expect(sample).toHaveTextContent('Tình huống · ví dụ · 5/5')
-  expect(sample).toHaveTextContent('sập lúc nửa đêm')
-
-  fireEvent.click(next)
-  expect(sample).toHaveTextContent('Kỹ thuật · ví dụ · 1/5')
+  const steps = screen
+    .getAllByRole('button', { expanded: false })
+    .concat(screen.getAllByRole('button', { expanded: true }))
+  expect(steps).toHaveLength(5)
+  expect(stepButton('Tải CV lên')).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1)
 })
 
-test('bản phóng to của tờ CV bị giấu khỏi trình đọc màn hình để CV không đọc hai lần', () => {
+test('rê chuột, chạm hoặc Tab tới bước nào thì bước đó mở', () => {
   renderHome()
 
-  const sample = screen.getByRole('region', { name: 'Ví dụ câu hỏi phỏng vấn' })
-  expect(sample.querySelectorAll('.cv-sheet')).toHaveLength(2)
-  expect(sample.querySelector('.cv-sheet-lit')).toHaveAttribute('aria-hidden', 'true')
+  fireEvent.mouseEnter(stepButton('Trả lời trước camera'))
+  expect(stepButton('Trả lời trước camera')).toHaveAttribute('aria-expanded', 'true')
+  expect(stepButton('Tải CV lên')).toHaveAttribute('aria-expanded', 'false')
+
+  fireEvent.click(stepButton('Điểm và nhận xét'))
+  expect(stepButton('Điểm và nhận xét')).toHaveAttribute('aria-expanded', 'true')
+
+  fireEvent.focus(stepButton('Theo dõi tiến bộ'))
+  expect(stepButton('Theo dõi tiến bộ')).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1)
+})
+
+test('bước đang mở có lời giải thích, bước đóng chỉ có tiêu đề', () => {
+  renderHome()
+
+  expect(stepButton('Tải CV lên')).toHaveTextContent('Gửi CV dạng PDF')
+  expect(stepButton('Nhận câu hỏi')).not.toHaveTextContent('mô tả công việc')
+
+  fireEvent.click(stepButton('Nhận câu hỏi'))
+  expect(stepButton('Nhận câu hỏi')).toHaveTextContent('3 đến 10 câu')
 })
 
 test('không hứa những thứ sản phẩm không làm', () => {
