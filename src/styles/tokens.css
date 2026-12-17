@@ -21,12 +21,12 @@
   --color-brand-200: oklch(0.885 0.062 259);
   --color-brand-300: oklch(0.812 0.104 259);
   --color-brand-400: oklch(0.716 0.152 259);
-  --color-brand-500: oklch(0.63 0.188 259);
-  --color-brand-600: oklch(0.553 0.196 259);
-  --color-brand-700: oklch(0.481 0.176 259);
-  --color-brand-800: oklch(0.411 0.145 259);
-  --color-brand-900: oklch(0.36 0.118 259);
-  --color-brand-950: oklch(0.256 0.08 259);
+  --color-brand-500: oklch(0.34 0.1 259);
+  --color-brand-600: oklch(0.256 0.08 259);
+  --color-brand-700: oklch(0.22 0.07 259);
+  --color-brand-800: oklch(0.19 0.06 259);
+  --color-brand-900: oklch(0.16 0.05 259);
+  --color-brand-950: oklch(0.13 0.04 259);
 
   /* ---------- MÀU TRẠNG THÁI ---------- */
   /* Dùng đúng ngữ nghĩa: success = thành công, danger = xoá/lỗi, ... */
