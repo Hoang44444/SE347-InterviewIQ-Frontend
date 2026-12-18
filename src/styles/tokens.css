@@ -120,7 +120,7 @@
   --default-transition-timing-function: var(--ease-out-soft);
 
   /* Toast: dấu tick tự vẽ, huy hiệu nảy lên, thanh thời gian chạy ngược (thời lượng đặt inline). */
-  --animate-toast-draw: toast-draw 0.4s var(--ease-out-soft) 0.22s both;
+  --animate-toast-draw: stroke-draw 0.4s var(--ease-out-soft) 0.22s both;
   --animate-toast-pop: toast-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1) 0.08s both;
   --animate-toast-progress: toast-progress linear forwards;
   /* Ô mã OTP: số bật vào ô, sai thì rung, đang kiểm tra thì nhấp nhô như sóng. */
@@ -150,8 +150,18 @@
   --animate-blink: blink 4.8s ease-in-out infinite;
   --animate-nod: nod 2.4s ease-in-out infinite;
   --animate-wave-hand: wave-hand 0.45s ease-in-out 0.25s infinite alternate;
+  /*
+   * Biểu đồ tự vẽ khi cuộn tới: nét đường chạy đều từ trái sang (linear để
+   * chấm điểm bật lên đúng lúc nét đi tới), chấm nảy ra, vùng radar nở từ tâm.
+   * Thời lượng nét vẽ và độ trễ từng chấm do component đặt inline.
+   */
+  --animate-chart-draw: stroke-draw 1.2s linear both;
+  --animate-chart-pop: scale-in 0.4s var(--ease-spring) both;
+  --animate-chart-grow: scale-in 0.8s var(--ease-spring) both;
+  --animate-chart-fade: chart-fade 0.6s var(--ease-out-soft) both;
 
-  @keyframes toast-draw {
+  /* Nét tự vẽ: phần tử cần pathLength={1}. Dùng chung cho dấu tick toast và biểu đồ. */
+  @keyframes stroke-draw {
     from {
       stroke-dasharray: 1;
       stroke-dashoffset: 1;
@@ -159,6 +169,19 @@
     to {
       stroke-dasharray: 1;
       stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+  }
+
+  @keyframes chart-fade {
+    from {
+      opacity: 0;
     }
   }
 
