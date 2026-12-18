@@ -168,6 +168,12 @@
   --animate-chart-pop: scale-in 0.4s var(--ease-spring) both;
   --animate-chart-grow: scale-in 0.8s var(--ease-spring) both;
   --animate-chart-fade: chart-fade 0.6s var(--ease-out-soft) both;
+  /*
+   * Lộ dần từ trái sang phải bằng scaleX, dùng cho clipPath của đường khi đường đó
+   * co giãn theo khung (preserveAspectRatio none), nơi stroke-draw không dùng được.
+   * Cùng nhịp 1.2s linear với chart-draw để hai biểu đồ vẽ giống nhau.
+   */
+  --animate-chart-wipe: chart-wipe 1.2s linear both;
 
   /* Nét tự vẽ: phần tử cần pathLength={1}. Dùng chung cho dấu tick toast và biểu đồ. */
   @keyframes stroke-draw {
@@ -191,6 +197,15 @@
   @keyframes chart-fade {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes chart-wipe {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
     }
   }
 
