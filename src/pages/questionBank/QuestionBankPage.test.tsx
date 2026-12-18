@@ -218,3 +218,46 @@ test('a failed delete keeps the dialog open with the error so the user can retry
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
   await waitFor(() => expect(remove).toHaveBeenCalledTimes(2))
 })
+
+test('the prev and next buttons walk through the questions and stop at the ends', async () => {
+  vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
+  renderPage()
+  await screen.findAllByText(bankItems[0].content)
+
+  const prev = screen.getByRole('button', { name: 'Câu trước' })
+  const next = screen.getByRole('button', { name: 'Câu sau' })
+  expect(prev).toBeDisabled()
+  expect(reader()).toHaveTextContent('Câu 1 / 4')
+
+  fireEvent.click(next)
+  expect(reader()).toHaveTextContent('Câu 2 / 4')
+  expect(listRows()[1]).toHaveAttribute('aria-current', 'true')
+  expect(listRows()[0]).not.toHaveAttribute('aria-current')
+
+  fireEvent.click(next)
+  fireEvent.click(next)
+  expect(reader()).toHaveTextContent('Câu 4 / 4')
+  expect(next).toBeDisabled()
+
+  fireEvent.click(prev)
+  expect(reader()).toHaveTextContent('Câu 3 / 4')
+})
+
+test('arrow keys and j/k change the question, but not while typing in the search box', async () => {
+  vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
+  renderPage()
+  await screen.findAllByText(bankItems[0].content)
+
+  fireEvent.keyDown(window, { key: 'ArrowDown' })
+  expect(reader()).toHaveTextContent('Câu 2 / 4')
+  fireEvent.keyDown(window, { key: 'j' })
+  expect(reader()).toHaveTextContent('Câu 3 / 4')
+  fireEvent.keyDown(window, { key: 'ArrowUp' })
+  fireEvent.keyDown(window, { key: 'k' })
+  expect(reader()).toHaveTextContent('Câu 1 / 4')
+
+  // đang gõ trong ô tìm kiếm thì phím không chuyển câu
+  const box = screen.getByLabelText('Tìm trong nội dung')
+  fireEvent.keyDown(box, { key: 'ArrowDown' })
+  expect(reader()).toHaveTextContent('Câu 1 / 4')
+})

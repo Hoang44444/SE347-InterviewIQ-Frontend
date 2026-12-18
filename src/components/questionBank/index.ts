@@ -4,5 +4,10 @@ export { BankList, BankListSkeleton, type BankListProps } from './BankList'
 export { BankPagination, type BankPaginationProps } from './BankPagination'
 export { BankPickerDialog, type BankPickerDialogProps } from './BankPickerDialog'
 export { BankReader, type BankReaderProps } from './BankReader'
-export { BankToolbar, type BankToolbarProps } from './BankToolbar'
+export {
+  BankFilterPills,
+  BankSearch,
+  type BankFilterPillsProps,
+  type BankSearchProps,
+} from './BankToolbar'
 export { DifficultyMark, type DifficultyMarkProps } from './DifficultyMark'
