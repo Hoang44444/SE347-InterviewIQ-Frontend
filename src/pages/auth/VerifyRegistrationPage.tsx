@@ -9,6 +9,7 @@ import {
   OTP_LENGTH,
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_MINUTES,
+  OTP_VERIFIED_PAUSE_MS,
 } from '@/constants/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { useCountdown } from '@/hooks/useCountdown'
@@ -19,9 +20,6 @@ import { authService } from '@/services/authService'
 import { getErrorMessage, isApiError } from '@/utils/apiError'
 import { formatDuration } from '@/utils/format'
 import { pendingRegistration } from '@/utils/pendingRegistration'
-
-/** Đủ để hiệu ứng gom ô thành dấu tick chạy xong (vẽ tick kết thúc ở khoảng 0,9 giây). */
-const VERIFIED_PAUSE = 1100
 
 export function VerifyRegistrationPage() {
   useDocumentTitle('Xác nhận email')
@@ -108,7 +106,7 @@ export function VerifyRegistrationPage() {
           `Chào mừng ${pending.fullName} đến với ${APP_NAME}.`,
         )
         navigate(ROUTES.dashboard, { replace: true })
-      }, VERIFIED_PAUSE)
+      }, OTP_VERIFIED_PAUSE_MS)
     } catch (err) {
       handleVerifyError(err)
       setIsVerifying(false)
