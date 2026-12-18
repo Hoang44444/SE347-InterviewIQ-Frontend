@@ -29,6 +29,18 @@ beforeEach(() => {
   })
 })
 
+/**
+ * Kết nối SSE được mở trong effect, chạy sau khi trang đã hiện trạng thái chấm.
+ * Gửi sự kiện ngay khi thấy chữ thì có lúc effect chưa chạy, sự kiện rơi mất và
+ * test chập chờn khi máy bận. Chờ tới lúc kết nối thật sự được mở rồi mới gửi.
+ */
+async function openedStream(): Promise<OpenScoringStreamOptions> {
+  return waitFor(() => {
+    expect(capturedStreamOptions).toBeDefined()
+    return capturedStreamOptions as OpenScoringStreamOptions
+  })
+}
+
 const sessionId = '3f1c2b9e-8a4d-4f6b-9c1e-2d7a5b0e4f11'
 
 const detail: InterviewHistoryDetail = {
@@ -256,11 +268,12 @@ test('nhận sự kiện SSE answer-scored thì bắn toast và tải kết qu�
   })
 
   expect(await screen.findByText('Hệ thống đang chấm bài')).toBeInTheDocument()
+  const stream = await openedStream()
   expect(openScoringStream).toHaveBeenCalledTimes(1)
 
   currentStatus = 'COMPLETED'
   act(() => {
-    capturedStreamOptions?.onEvent({
+    stream.onEvent({
       userId: 'user-1',
       jobId: 'job-1',
       type: 'answer-scored',
@@ -279,10 +292,11 @@ test('nhận sự kiện SSE answer-failed thì bắn toast lỗi và tải lạ
   })
 
   expect(await screen.findByText('Hệ thống đang chấm bài')).toBeInTheDocument()
+  const stream = await openedStream()
 
   currentStatus = 'FAILED'
   act(() => {
-    capturedStreamOptions?.onEvent({
+    stream.onEvent({
       userId: 'user-1',
       jobId: 'job-1',
       type: 'answer-failed',
@@ -306,15 +320,16 @@ test('chỉ reload chi tiết buổi khi SSE reconnect, không gọi trùng lúc
 
   expect(await screen.findByText('Hệ thống đang chấm bài')).toBeInTheDocument()
   expect(detailCalls()).toBe(1)
+  const stream = await openedStream()
 
   // Lần mở kết nối đầu tiên không phải reconnect: tải lại là gọi trùng.
   act(() => {
-    capturedStreamOptions?.onOpen?.(false)
+    stream.onOpen?.(false)
   })
   expect(detailCalls()).toBe(1)
 
   act(() => {
-    capturedStreamOptions?.onOpen?.(true)
+    stream.onOpen?.(true)
   })
   await waitFor(() => expect(detailCalls()).toBe(2))
 })
