@@ -14,6 +14,7 @@ import { CvPage } from '@/pages/cv/CvPage'
 import { HistoryDetailPage } from '@/pages/history/HistoryDetailPage'
 import { HistoryPage } from '@/pages/history/HistoryPage'
 import { QuestionBankPage } from '@/pages/questionBank/QuestionBankPage'
+import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { VerifyRegistrationPage } from '@/pages/auth/VerifyRegistrationPage'
@@ -39,6 +40,7 @@ export function AppRoutes() {
         <Route path={ROUTES.login} element={<LoginPage />} />
         <Route path={ROUTES.register} element={<RegisterPage />} />
         <Route path={ROUTES.registerVerify} element={<VerifyRegistrationPage />} />
+        <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
       </Route>
 
       {/* Trang cần đăng nhập */}

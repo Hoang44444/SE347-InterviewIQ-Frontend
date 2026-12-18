@@ -108,6 +108,10 @@ function requestsTo(requests: InternalAxiosRequestConfig[], url: string, method:
 }
 
 /** Điền cả ba ô của form mật khẩu. */
+/**
+ * `next` phải đạt luật mật khẩu mới (hoa + số + ký tự đặc biệt), còn `current`
+ * thì cố tình để yếu: mật khẩu đang dùng không bị áp luật đó.
+ */
 function fillPasswordForm(current: string, next: string) {
   fireEvent.change(screen.getByLabelText(/^Mật khẩu hiện tại/), { target: { value: current } })
   fireEvent.change(screen.getByLabelText(/^Mật khẩu mới/), { target: { value: next } })
@@ -209,7 +213,7 @@ test('flags a wrong current password instead of ending the session', async () =>
   })
   await screen.findByRole('heading', { name: profile.fullName })
 
-  fillPasswordForm('sai-mat-khau', 'matkhaumoi123')
+  fillPasswordForm('sai-mat-khau', 'MatKhauMoi1!')
   fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Mật khẩu hiện tại không đúng')
@@ -222,7 +226,7 @@ test('changing the password clears the session and goes to the login page', asyn
   const requests = setup()
   await screen.findByRole('heading', { name: profile.fullName })
 
-  fillPasswordForm('matkhaucu1', 'matkhaumoi123')
+  fillPasswordForm('matkhaucu1', 'MatKhauMoi1!')
   fireEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
 
   // Backend thu hồi refresh token của mọi thiết bị nên phiên này phải bị xoá.
@@ -232,7 +236,7 @@ test('changing the password clears the session and goes to the login page', asyn
   const changed = requestsTo(requests, '/auth/password/change', 'post')
   expect(JSON.parse(changed[0].data)).toEqual({
     currentPassword: 'matkhaucu1',
-    newPassword: 'matkhaumoi123',
+    newPassword: 'MatKhauMoi1!',
   })
 })
 
