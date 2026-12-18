@@ -15,8 +15,12 @@ export interface ToastItem {
   title: string
   description?: string
   tone: ToastTone
+  /** Thời gian tự ẩn (ms); 0 là không tự ẩn. Thanh thời gian chạy theo giá trị này. */
+  duration: number
   /** Đang chạy hiệu ứng ra, sắp bị gỡ khỏi danh sách. */
   leaving?: boolean
+  /** Hướng bay đi khi bị vuốt: 1 sang phải, -1 sang trái. Không có thì trôi xuống rồi mờ. */
+  direction?: 1 | -1
 }
 
 export interface ToastContextValue {

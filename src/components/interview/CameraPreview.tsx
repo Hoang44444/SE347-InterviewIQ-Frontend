@@ -87,7 +87,7 @@ export function CameraPreview({
     <div className={cn('flex flex-col gap-3', className)}>
       <div
         className={cn(
-          'relative aspect-video overflow-hidden rounded-panel bg-brand-950 ring-2 transition-shadow duration-300',
+          'relative aspect-video overflow-hidden rounded-panel bg-brand-600 ring-2 transition-shadow duration-300',
           isRecording ? 'ring-danger-600' : 'ring-transparent',
         )}
       >

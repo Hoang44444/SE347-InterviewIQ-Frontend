@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 
-import { Button, Card, Input, Stack } from '@/components/ui'
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/constants/auth'
+import { PasswordField } from '@/components/auth'
+import { Button, Card, PasswordInput, Stack } from '@/components/ui'
+import { AUTH_ERROR_MESSAGES, PASSWORD_MAX_LENGTH } from '@/constants/auth'
 import { authService } from '@/services/authService'
 import { getErrorMessage, isApiError } from '@/utils/apiError'
+import { formatPasswordServerError, validateNewPassword } from '@/utils/passwordPolicy'
 
 type FormField = 'currentPassword' | 'newPassword' | 'confirmPassword'
 type FormValues = Record<FormField, string>
@@ -13,6 +15,23 @@ type FieldErrors = Partial<Record<FormField, string>>
 const FIELD_ORDER: FormField[] = ['currentPassword', 'newPassword', 'confirmPassword']
 
 const fieldId = (field: FormField) => `password-${field}`
+
+/**
+ * Backend báo lỗi theo tên field của ChangePasswordDto, trùng tên field trên form
+ * (trừ confirmPassword chỉ có ở FE). Hiện ĐỦ messages của một field.
+ */
+function pickFieldErrors(errors: Record<string, string[]> | undefined): FieldErrors {
+  const result: FieldErrors = {}
+  for (const field of FIELD_ORDER) {
+    const messages = errors?.[field]
+    if (!messages?.length) continue
+    result[field] =
+      field === 'currentPassword'
+        ? 'Mật khẩu hiện tại không hợp lệ'
+        : formatPasswordServerError(messages)
+  }
+  return result
+}
 
 /**
  * Cùng luật với ChangePasswordDto của backend. Ô nhập lại chỉ có ở FE:
@@ -27,12 +46,10 @@ function validate(values: FormValues): FieldErrors {
     errors.currentPassword = `Mật khẩu tối đa ${PASSWORD_MAX_LENGTH} ký tự`
   }
 
-  if (!values.newPassword) {
-    errors.newPassword = 'Vui lòng nhập mật khẩu mới'
-  } else if (values.newPassword.length < PASSWORD_MIN_LENGTH) {
-    errors.newPassword = `Mật khẩu mới tối thiểu ${PASSWORD_MIN_LENGTH} ký tự`
-  } else if (values.newPassword.length > PASSWORD_MAX_LENGTH) {
-    errors.newPassword = `Mật khẩu mới tối đa ${PASSWORD_MAX_LENGTH} ký tự`
+  // Luật mật khẩu mới dùng chung với form đăng ký và đặt lại mật khẩu.
+  const newPasswordError = validateNewPassword(values.newPassword, 'Vui lòng nhập mật khẩu mới')
+  if (newPasswordError) {
+    errors.newPassword = newPasswordError
   } else if (values.newPassword === values.currentPassword) {
     // Backend cũng chặn: đặt lại đúng mật khẩu cũ thì mọi phiên bị đá ra mà chẳng được gì.
     errors.newPassword = 'Mật khẩu mới phải khác mật khẩu hiện tại'
@@ -87,7 +104,17 @@ export function ChangePasswordForm({ onChanged }: ChangePasswordFormProps) {
       return
     }
     if (isApiError(cause) && cause.status === 400) {
-      showFieldErrors({ newPassword: 'Mật khẩu mới không hợp lệ' })
+      // Backend chặn đặt lại đúng mật khẩu cũ bằng message, không qua validation field.
+      if (cause.message === AUTH_ERROR_MESSAGES.newPasswordSameAsCurrent) {
+        showFieldErrors({ newPassword: 'Mật khẩu mới phải khác mật khẩu hiện tại' })
+        return
+      }
+      const serverErrors = pickFieldErrors(cause.errors)
+      showFieldErrors(
+        Object.keys(serverErrors).length > 0
+          ? serverErrors
+          : { newPassword: 'Mật khẩu mới không hợp lệ' },
+      )
       return
     }
     setFormError(getErrorMessage(cause, 'Không đổi được mật khẩu. Vui lòng thử lại.'))
@@ -129,31 +156,26 @@ export function ChangePasswordForm({ onChanged }: ChangePasswordFormProps) {
         {/* noValidate: tự báo lỗi dưới từng ô cho đồng bộ, không dùng bong bóng của trình duyệt. */}
         <form noValidate onSubmit={handleSubmit}>
           <Stack gap="md">
-            <Input
+            <PasswordInput
               id={fieldId('currentPassword')}
               label="Mật khẩu hiện tại"
-              type="password"
               autoComplete="current-password"
               required
               value={values.currentPassword}
               onChange={handleChange('currentPassword')}
               error={fieldErrors.currentPassword}
             />
-            <Input
+            <PasswordField
               id={fieldId('newPassword')}
               label="Mật khẩu mới"
-              type="password"
-              autoComplete="new-password"
-              required
               value={values.newPassword}
               onChange={handleChange('newPassword')}
               error={fieldErrors.newPassword}
-              hint={`Tối thiểu ${PASSWORD_MIN_LENGTH} ký tự`}
+              showUnmet={Boolean(fieldErrors.newPassword)}
             />
-            <Input
+            <PasswordInput
               id={fieldId('confirmPassword')}
               label="Nhập lại mật khẩu mới"
-              type="password"
               autoComplete="new-password"
               required
               value={values.confirmPassword}

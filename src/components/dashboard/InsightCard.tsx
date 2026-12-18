@@ -64,8 +64,8 @@ export function InsightCard({
   const header = (action?: ReactNode) => (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 className="text-xl font-bold tracking-tight text-content">Nhận xét tổng hợp từ AI</h2>
-        <p className="mt-1 text-sm text-content-muted">
+        <h2 className="font-semibold text-content">Nhận xét tổng hợp từ AI</h2>
+        <p className="text-sm text-content-muted">
           Điểm mạnh, điểm yếu lặp lại và gợi ý cho buổi luyện tập tiếp theo.
         </p>
       </div>
@@ -75,7 +75,7 @@ export function InsightCard({
 
   if (isLoading) {
     return (
-      <Card radius="panel" padding="xl" className="flex h-full flex-col gap-6">
+      <Card className="flex flex-col gap-4">
         {header()}
         <div className="flex justify-center py-6">
           <Spinner label="Đang tải nhận xét" />
@@ -86,7 +86,7 @@ export function InsightCard({
 
   if (loadError || !state) {
     return (
-      <Card radius="panel" padding="xl" className="flex h-full flex-col gap-6">
+      <Card className="flex flex-col gap-4">
         {header()}
         <p className="text-sm text-danger-700">{loadError}</p>
         <Button variant="secondary" size="sm" className="self-start" onClick={onReload}>
@@ -105,7 +105,7 @@ export function InsightCard({
   ) : undefined
 
   return (
-    <Card radius="panel" padding="xl" className="flex h-full flex-col gap-6">
+    <Card className="flex flex-col gap-4">
       {header(action)}
 
       {refreshError && (
@@ -138,13 +138,11 @@ export function InsightCard({
               Có buổi mới từ lần tạo trước
             </Badge>
           )}
-          <p className="text-base leading-relaxed font-medium text-content">
-            {insight.overallFeedback}
-          </p>
-          <div className="grid gap-6 md:grid-cols-2">
+          <p className="text-content">{insight.overallFeedback}</p>
+          <div className="grid gap-6 md:grid-cols-3">
             <FeedbackItems title="Điểm mạnh" items={insight.strengths} tone="success" />
             <FeedbackItems title="Cần cải thiện" items={insight.weaknesses} tone="warning" />
-            <section className="flex flex-col gap-2 border-t border-border pt-6 md:col-span-2">
+            <section className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold text-content">Gợi ý</h3>
               {insight.recommendations.length === 0 ? (
                 <p className="text-sm text-content-subtle">Chưa có.</p>
@@ -160,7 +158,7 @@ export function InsightCard({
               )}
             </section>
           </div>
-          <p className="mt-auto text-xs text-content-subtle">
+          <p className="text-xs text-content-subtle">
             Dựa trên {insight.basedOnSessionCount} buổi · tạo lúc{' '}
             {formatDateTime(insight.generatedAt)}
           </p>

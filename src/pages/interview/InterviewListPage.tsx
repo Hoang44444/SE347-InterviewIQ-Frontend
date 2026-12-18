@@ -209,7 +209,7 @@ export function InterviewListPage() {
       ) : (
         <>
           {!loadError && items.length === 0 && isEmptyAccount && (
-            <section className="animate-rise-in flex flex-col items-start gap-6 rounded-panel bg-brand-950 p-6 text-white md:p-8">
+            <section className="animate-rise-in flex flex-col items-start gap-6 rounded-panel bg-brand-600 p-6 text-white md:p-8">
               <div className="flex max-w-xl flex-col gap-3">
                 <h2 className="text-2xl font-bold tracking-tighter text-balance md:text-3xl">
                   Chưa có buổi phỏng vấn nào
@@ -223,7 +223,7 @@ export function InterviewListPage() {
                 className={buttonClass({
                   size: 'lg',
                   className:
-                    'bg-white text-brand-950 hover:bg-white/90 focus-visible:outline-white',
+                    'bg-white text-brand-600 hover:bg-white/90 focus-visible:outline-white',
                 })}
               >
                 Tạo buổi đầu tiên

@@ -69,7 +69,7 @@ function Step({
         aria-hidden
         className={cn(
           'absolute top-0 left-0 flex size-8 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-200',
-          isDone ? 'bg-brand-950 text-white' : 'text-content-muted ring-1 ring-border-strong',
+          isDone ? 'bg-brand-600 text-white' : 'text-content-muted ring-1 ring-border-strong',
         )}
       >
         {isDone ? (
@@ -417,7 +417,7 @@ export function CreateInterviewPage() {
                   fullWidth
                   isLoading={isCreating}
                   disabled={cvUnavailable || !selectedCv || !form.title.trim()}
-                  className="bg-white text-brand-950 hover:bg-white/90 focus-visible:outline-white"
+                  className="bg-white text-brand-600 hover:bg-white/90 focus-visible:outline-white"
                 >
                   {isCreating ? 'Đang tạo phòng…' : 'Tạo phòng'}
                 </Button>

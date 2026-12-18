@@ -63,7 +63,7 @@ export function QuestionPanel({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-brand-950">
+          <span className="text-sm font-semibold text-brand-600">
             Câu {index + 1}/{total}
           </span>
           <Badge tone={DOMAIN_TONE[question.domain]}>{DOMAIN_LABEL[question.domain]}</Badge>
@@ -116,7 +116,7 @@ export function QuestionPanel({
                 key={question.id}
                 className={cn(
                   'h-full origin-left transition-[scale,background-color] duration-1000 ease-linear',
-                  isOver || isNear ? 'bg-warning-600' : 'bg-brand-950',
+                  isOver || isNear ? 'bg-warning-600' : 'bg-brand-600',
                 )}
                 style={{ scale: `${Math.min(ratio, 1)} 1` }}
               />

@@ -7,7 +7,7 @@ export function CheckNote({ children }: { children: ReactNode }) {
       <svg
         aria-hidden
         viewBox="0 0 20 20"
-        className="mt-0.5 size-4 shrink-0 fill-none stroke-brand-950 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
+        className="mt-0.5 size-4 shrink-0 fill-none stroke-brand-600 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
       >
         <path d="M4 10.5l4 4 8-9" />
       </svg>

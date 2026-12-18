@@ -34,7 +34,7 @@ export function PracticeBoard({ featured, counts, filter, onFilter, isPaged }: P
   return (
     <section
       aria-label="Tiến độ luyện tập"
-      className="animate-rise-in relative overflow-hidden rounded-panel bg-brand-950 p-6 text-white md:p-8"
+      className="animate-rise-in relative overflow-hidden rounded-panel bg-brand-600 p-6 text-white md:p-8"
     >
       {session && featured ? (
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">

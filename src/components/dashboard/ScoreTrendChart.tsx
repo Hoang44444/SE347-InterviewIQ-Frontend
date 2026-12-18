@@ -1,33 +1,46 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 
 import { SCORE_SERIES, clampScore, formatShortDate, type ScoreKey } from './chartSeries'
 
+import { useInView } from '@/hooks/useInView'
 import type { InterviewStatsSession } from '@/types/dashboard'
 import { cn } from '@/utils/cn'
 import { formatScore } from '@/utils/format'
 
-// SVG vẽ đúng bằng bề rộng khung chứa (đo bằng ResizeObserver) nên chữ trục luôn đúng cỡ,
-// không bị phóng to ở cột rộng hay co nhỏ trên điện thoại. 480 là cỡ dùng khi chưa đo được
-// (lần render đầu, hoặc môi trường không có ResizeObserver như jsdom).
-const DEFAULT_WIDTH = 480
-const MIN_WIDTH = 280
-/** Chiều cao theo bề rộng, kẹp lại để khung rất rộng không thành dải mỏng, khung hẹp không quá dẹt. */
-const HEIGHT_RATIO = 0.4
-const MIN_HEIGHT = 200
-const MAX_HEIGHT = 300
+// SVG co giãn theo bề rộng card, chữ co theo. Khung hẹp (480) để trên điện thoại
+// nhãn trục vẫn đọc được; trên desktop biểu đồ chỉ to ra chứ không vỡ.
+const WIDTH = 480
+const HEIGHT = 240
 const PAD = { top: 16, right: 20, bottom: 36, left: 36 } as const
+const PLOT_W = WIDTH - PAD.left - PAD.right
+const PLOT_H = HEIGHT - PAD.top - PAD.bottom
 /** Nhiều điểm hơn thì chỉ ghi ngày ở đầu, giữa và cuối để nhãn không đè nhau. */
 const MAX_LABELED_POINTS = 8
+/** Thời gian một đường tự vẽ hết từ trái sang phải. */
+const DRAW_MS = 1200
+/** Các đường bắt đầu vẽ lệch nhau một chút cho có nhịp. */
+const SERIES_STAGGER_MS = 120
+
+/**
+ * Tỉ lệ quãng đường (0..1) từ đầu đường tới từng chấm. Nét vẽ chạy đều theo
+ * độ dài nên chấm phải bật lên theo quãng đường chứ không theo thứ tự buổi:
+ * đoạn dốc dài hơn đoạn bằng.
+ */
+function travelRatios(coords: ReadonlyArray<readonly [number, number]>): number[] {
+  const lengths = [0]
+  for (let index = 1; index < coords.length; index++) {
+    const [x0, y0] = coords[index - 1]
+    const [x1, y1] = coords[index]
+    lengths.push(lengths[index - 1] + Math.hypot(x1 - x0, y1 - y0))
+  }
+  const total = lengths[lengths.length - 1]
+  return lengths.map((length) => (total > 0 ? length / total : 0))
+}
 
 export interface ScoreTrendChartProps {
   /** Cũ nhất trước, đúng thứ tự backend trả về. */
   points: InterviewStatsSession[]
   maxScore: number
-  /**
-   * light: nền trắng, bốn đường bốn màu. dark: đặt trong khối xanh đêm, điểm tổng trắng đặc,
-   * ba tiêu chí trắng mờ và phân biệt bằng nét liền, nét đứt dài, nét chấm.
-   */
-  variant?: 'light' | 'dark'
 }
 
 /**
@@ -35,30 +48,9 @@ export interface ScoreTrendChartProps {
  * theo thời gian thật: các buổi luyện tập cách nhau không đều, chia theo ngày thì
  * mấy buổi cùng tuần dồn cục lại một chỗ.
  */
-export function ScoreTrendChart({ points, maxScore, variant = 'light' }: ScoreTrendChartProps) {
-  const isDark = variant === 'dark'
+export function ScoreTrendChart({ points, maxScore }: ScoreTrendChartProps) {
   const titleId = useId()
-  // useId trả về dạng ":r1:"; dấu hai chấm làm hỏng url(#...) của clip-path nên bỏ đi.
-  const clipId = `${titleId.replaceAll(':', '')}-reveal`
-  const frameRef = useRef<HTMLDivElement>(null)
-  const [measured, setMeasured] = useState(DEFAULT_WIDTH)
-  const WIDTH = Math.max(MIN_WIDTH, measured)
-  const HEIGHT = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.round(WIDTH * HEIGHT_RATIO)))
-  const PLOT_W = WIDTH - PAD.left - PAD.right
-  const PLOT_H = HEIGHT - PAD.top - PAD.bottom
-
-  useEffect(() => {
-    const frame = frameRef.current
-    if (!frame) return
-    const measure = () => {
-      if (frame.clientWidth > 0) setMeasured(Math.round(frame.clientWidth))
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(frame)
-    return () => observer.disconnect()
-  }, [])
+  const { ref, inView } = useInView<SVGSVGElement>()
   const [hidden, setHidden] = useState<ReadonlySet<ScoreKey>>(new Set())
 
   const count = points.length
@@ -84,37 +76,24 @@ export function ScoreTrendChart({ points, maxScore, variant = 'light' }: ScoreTr
   }
 
   return (
-    <div ref={frameRef} className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <svg
-        width={WIDTH}
-        height={HEIGHT}
+        ref={ref}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="block max-w-full"
+        className={cn('h-auto w-full', !inView && 'animations-paused')}
         role="img"
         aria-labelledby={titleId}
       >
         <title id={titleId}>{`Xu hướng điểm của ${count} buổi gần nhất`}</title>
-        <defs>
-          {/* Khung cắt quét từ trái sang phải một lần khi biểu đồ hiện ra, để các đường vẽ dần. */}
-          <clipPath id={clipId}>
-            <rect
-              x={0}
-              y={0}
-              width={WIDTH}
-              height={HEIGHT}
-              className="animate-wipe-in origin-left [transform-box:fill-box]"
-            />
-          </clipPath>
-        </defs>
 
         {ticks.map((tick) => (
-          <g key={tick}>
+          <g key={tick} className="animate-chart-fade">
             <line
               x1={PAD.left}
               x2={WIDTH - PAD.right}
               y1={y(tick)}
               y2={y(tick)}
-              className={isDark ? 'stroke-white/15' : 'stroke-border'}
+              className="stroke-border"
               strokeDasharray={tick === 0 ? undefined : '4 4'}
             />
             <text
@@ -122,7 +101,7 @@ export function ScoreTrendChart({ points, maxScore, variant = 'light' }: ScoreTr
               y={y(tick)}
               textAnchor="end"
               dominantBaseline="middle"
-              className={cn(isDark ? 'fill-white/80' : 'fill-content-subtle', 'text-xs')}
+              className="fill-content-subtle text-xs"
             >
               {formatScore(tick)}
             </text>
@@ -136,48 +115,51 @@ export function ScoreTrendChart({ points, maxScore, variant = 'light' }: ScoreTr
               x={x(index)}
               y={HEIGHT - PAD.bottom + 20}
               textAnchor="middle"
-              className={cn(isDark ? 'fill-white/80' : 'fill-content-subtle', 'text-xs')}
+              className="fill-content-subtle text-xs"
             >
               {formatShortDate(point.createdAt)}
             </text>
           ) : null,
         )}
 
-        {SCORE_SERIES.filter((series) => !hidden.has(series.key)).map((series) => (
-          <g key={series.key} data-series={series.key}>
-            {count > 1 && (
-              <polyline
-                points={points
-                  .map((point, index) => `${x(index)},${y(point[series.key])}`)
-                  .join(' ')}
-                clipPath={`url(#${clipId})`}
-                className={cn('fill-none', isDark ? series.dark.strokeClass : series.strokeClass)}
-                strokeDasharray={isDark ? series.dark.dash : undefined}
-                strokeWidth={series.key === 'overallScore' ? 3 : 1.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            )}
-            {points.map((point, index) => (
-              <circle
-                key={point.id}
-                cx={x(index)}
-                cy={y(point[series.key])}
-                r={series.key === 'overallScore' ? 4.5 : 3}
-                // Chấm bật ra đúng lúc đường vẽ tới nó.
-                style={{
-                  animationDelay: `${0.35 + (count > 1 ? (index / (count - 1)) * 1.1 : 0)}s`,
-                }}
-                className={cn(
-                  'animate-pop-in origin-center [transform-box:fill-box]',
-                  isDark ? series.dark.fillClass : series.fillClass,
+        {/* Đổi bộ lọc ra tập buổi khác thì gắn lại nhóm để biểu đồ vẽ lại từ đầu. */}
+        <g key={points.map((point) => point.id).join()}>
+          {SCORE_SERIES.filter((series) => !hidden.has(series.key)).map((series, order) => {
+            const coords = points.map((point, index) => [x(index), y(point[series.key])] as const)
+            const ratios = travelRatios(coords)
+            const startMs = order * SERIES_STAGGER_MS
+            return (
+              <g key={series.key} data-series={series.key}>
+                {count > 1 && (
+                  <polyline
+                    points={coords.map(([px, py]) => `${px},${py}`).join(' ')}
+                    pathLength={1}
+                    className={cn('animate-chart-draw fill-none', series.strokeClass)}
+                    style={{ animationDuration: `${DRAW_MS}ms`, animationDelay: `${startMs}ms` }}
+                    strokeWidth={series.key === 'overallScore' ? 3 : 1.5}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
                 )}
-              >
-                <title>{`${point.title} (${formatShortDate(point.createdAt)}): ${series.label} ${formatScore(point[series.key])}`}</title>
-              </circle>
-            ))}
-          </g>
-        ))}
+                {points.map((point, index) => (
+                  <circle
+                    key={point.id}
+                    cx={coords[index][0]}
+                    cy={coords[index][1]}
+                    r={series.key === 'overallScore' ? 4.5 : 3}
+                    className={cn(
+                      'animate-chart-pop origin-center transform-fill',
+                      series.fillClass,
+                    )}
+                    style={{ animationDelay: `${startMs + ratios[index] * DRAW_MS}ms` }}
+                  >
+                    <title>{`${point.title} (${formatShortDate(point.createdAt)}): ${series.label} ${formatScore(point[series.key])}`}</title>
+                  </circle>
+                ))}
+              </g>
+            )
+          })}
+        </g>
       </svg>
 
       <div className="flex flex-wrap gap-2" aria-label="Chọn đường hiển thị">
@@ -190,24 +172,11 @@ export function ScoreTrendChart({ points, maxScore, variant = 'light' }: ScoreTr
               aria-pressed={isVisible}
               onClick={() => toggle(series.key)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 transition',
-                isDark ? 'ring-white/30' : 'ring-border',
-                isVisible
-                  ? isDark
-                    ? 'text-white'
-                    : 'text-content'
-                  : isDark
-                    ? 'text-white/60 opacity-60'
-                    : 'text-content-subtle opacity-60',
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-border transition',
+                isVisible ? 'text-content' : 'text-content-subtle opacity-60',
               )}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  'size-2.5 rounded-full',
-                  isDark ? series.dark.swatchClass : series.swatchClass,
-                )}
-              />
+              <span aria-hidden className={cn('size-2.5 rounded-full', series.swatchClass)} />
               {series.label}
             </button>
           )

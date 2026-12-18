@@ -12,7 +12,7 @@ import { cn } from '@/utils/cn'
 const TOUCH = 'max-sm:min-h-11'
 
 /** Nút chính đảo màu trên khối xanh đêm: nền trắng, chữ xanh đêm. */
-const ON_INK = 'bg-white text-brand-950 hover:bg-white/90 focus-visible:outline-white'
+const ON_INK = 'bg-white text-brand-600 hover:bg-white/90 focus-visible:outline-white'
 
 export interface InterviewSessionRowProps {
   session: InterviewSession

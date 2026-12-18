@@ -16,7 +16,7 @@ const STEP_DOT = {
   // Vòng rỗng: vẫn phân biệt được với câu đã lưu khi người dùng tắt chuyển động.
   uploading: 'animate-pulse border-2 border-success-600',
   failed: 'bg-danger-600',
-  current: 'bg-brand-950',
+  current: 'bg-brand-600',
   todo: 'bg-border-strong',
 } as const
 

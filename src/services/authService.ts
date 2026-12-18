@@ -4,9 +4,13 @@ import type { ApiSuccessResponse } from '@/types/api'
 import type {
   AuthTokens,
   ChangePasswordPayload,
+  ForgotPasswordPayload,
   LoginPayload,
+  PasswordResetToken,
   RegisterPayload,
   RegisterResult,
+  ResetPasswordPayload,
+  VerifyPasswordResetOtpPayload,
   VerifyRegistrationPayload,
 } from '@/types/auth'
 
@@ -59,5 +63,37 @@ export const authService = {
    */
   async changePassword(payload: ChangePasswordPayload): Promise<void> {
     await apiClient.post('/auth/password/change', payload)
+  },
+
+  /**
+   * Quên mật khẩu bước 1: gửi OTP 6 số về email. Backend LUÔN trả 200 kể cả khi
+   * email chưa có tài khoản, để không ai dò được email nào đã đăng ký — FE không
+   * được suy ra điều gì từ kết quả này.
+   * 429 nếu email này vừa được gửi OTP chưa quá 60 giây.
+   */
+  async requestPasswordReset(payload: ForgotPasswordPayload): Promise<void> {
+    await apiClient.post('/auth/password/forgot', payload)
+  },
+
+  /**
+   * Bước 2: đổi OTP lấy reset token (sống 10 phút, dùng một lần).
+   * 400 = mã sai hoặc hết hạn; 429 = sai quá 5 lần, backend xoá mã nên phải gửi lại.
+   */
+  async verifyPasswordResetOtp(
+    payload: VerifyPasswordResetOtpPayload,
+  ): Promise<PasswordResetToken> {
+    const { data } = await apiClient.post<ApiSuccessResponse<PasswordResetToken>>(
+      '/auth/password/verify',
+      payload,
+    )
+    return data.data
+  },
+
+  /**
+   * Bước 3: đặt mật khẩu mới. Backend thu hồi refresh token của MỌI thiết bị,
+   * nên gọi xong phải xoá phiên và đăng nhập lại.
+   */
+  async resetPassword(payload: ResetPasswordPayload): Promise<void> {
+    await apiClient.post('/auth/password/reset', payload)
   },
 }

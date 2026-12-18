@@ -196,7 +196,7 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                       vectorEffect="non-scaling-stroke"
                       strokeWidth={2}
                       strokeLinejoin="round"
-                      className="fill-none stroke-brand-950/40"
+                      className="fill-none stroke-brand-600/40"
                     />
                   </svg>
                 )}
@@ -215,8 +215,8 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                       <span
                         style={{ animationDelay: `${0.35 + index * 0.08}s` }}
                         className={cn(
-                          'animate-pop-in rounded-full bg-brand-950 transition-all duration-200',
-                          isSelected ? 'size-4 ring-4 ring-brand-950/20' : 'size-3',
+                          'animate-pop-in rounded-full bg-brand-600 transition-all duration-200',
+                          isSelected ? 'size-4 ring-4 ring-brand-600/20' : 'size-3',
                         )}
                       />
                     </button>
@@ -243,7 +243,7 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                       ? ROUTES.interviewRoom(selected.item.id)
                       : ROUTES.historyDetail(selected.item.id)
                   }
-                  className="text-sm font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+                  className="text-sm font-medium text-brand-600 underline underline-offset-4 hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-brand-600"
                 >
                   Xem buổi này
                 </Link>

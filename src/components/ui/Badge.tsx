@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn'
 
 const TONE_CLASS = {
   neutral: 'bg-surface-sunken text-content-muted',
-  brand: 'bg-surface-sunken text-brand-950',
+  brand: 'bg-surface-sunken text-brand-600',
   success: 'bg-success-50 text-success-700',
   warning: 'bg-warning-50 text-warning-700',
   danger: 'bg-danger-50 text-danger-700',

@@ -103,12 +103,16 @@ function setup(routes: Record<string, () => Reply>) {
     calls.push(key)
     requests.push(config)
     const reply = routes[key]?.() ?? { status: 404, data: { message: 'Not found' } }
-    if (reply.status >= 400) {
+    // status 0: không có phản hồi (hết giờ chờ, rớt mạng), axios không gắn response.
+    if (reply.status === 0 || reply.status >= 400) {
       return Promise.reject(
         Object.assign(new Error('Request failed'), {
           isAxiosError: true,
           config,
-          response: { status: reply.status, data: reply.data, headers: {}, config },
+          response:
+            reply.status === 0
+              ? undefined
+              : { status: reply.status, data: reply.data, headers: {}, config },
         }),
       )
     }
@@ -158,10 +162,7 @@ test('có điểm: ô số liệu, hai biểu đồ, chênh lệch và nhận x�
   expect(
     await screen.findByRole('img', { name: 'Xu hướng điểm của 3 buổi gần nhất' }),
   ).toBeInTheDocument()
-  expect(screen.getByRole('list', { name: 'So sánh theo tiêu chí' })).toBeInTheDocument()
-  expect(
-    screen.getByText('Buổi gần nhất của bạn được 7,4/10, cao hơn 0,3 điểm so với buổi liền trước.'),
-  ).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /So sánh theo tiêu chí/ })).toBeInTheDocument()
   expect(screen.getByText('6,4')).toBeInTheDocument()
   expect(screen.getByText('14')).toBeInTheDocument()
   expect(screen.getByText('+0,3')).toBeInTheDocument()
@@ -173,7 +174,7 @@ test('có điểm: ô số liệu, hai biểu đồ, chênh lệch và nhận x�
   expect(screen.queryByRole('button', { name: /nhận xét/ })).not.toBeInTheDocument()
 })
 
-test('đổi mốc so sánh của các thanh tiêu chí sang một buổi cụ thể', async () => {
+test('đổi mốc so sánh của radar sang một buổi cụ thể', async () => {
   setup({
     'GET /interviews/stats': ok(scoredStats),
     'GET /interviews/insight': ok(insightState()),
@@ -182,8 +183,8 @@ test('đổi mốc so sánh của các thanh tiêu chí sang một buổi cụ t
   const select = await screen.findByLabelText('So với')
   fireEvent.change(select, { target: { value: previous.id } })
 
-  const bars = screen.getByRole('list', { name: 'So sánh theo tiêu chí' })
-  expect(bars).toHaveTextContent(/Nội dung[\s\S]*Buổi 10\/10 7,1/)
+  const radar = screen.getByRole('img', { name: /So sánh theo tiêu chí/ })
+  expect(radar).toHaveAccessibleName(/Buổi 10\/10: Nội dung 7,1/)
   expect(screen.getByText('Buổi 10/10', { selector: 'li' })).toBeInTheDocument()
 })
 
@@ -215,6 +216,18 @@ test('nhận xét cũ thì có nút cập nhật; hết lượt thì báo bằng
 
   expect(await screen.findByRole('alert')).toHaveTextContent(/Hãy thử lại sau ít phút/)
   expect(screen.getByText(insight.overallFeedback)).toBeInTheDocument()
+})
+
+test('AI phản hồi quá lâu thì báo rõ và bảo tải lại trang, không báo lỗi chung chung', async () => {
+  setup({
+    'GET /interviews/stats': ok(scoredStats),
+    'GET /interviews/insight': ok(insightState({ insight: null })),
+    'POST /interviews/insight': () => ({ status: 0, data: null }),
+  })
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Tạo nhận xét' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/AI phản hồi quá lâu/)
 })
 
 test('tải thống kê lỗi thì có nút thử lại', async () => {

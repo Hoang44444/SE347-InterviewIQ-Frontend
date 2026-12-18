@@ -8,7 +8,7 @@ import { cn } from '@/utils/cn'
  * thể thống nhất. Tông trạng thái chỉ dành cho tình trạng thật; buổi mới tạo dùng xanh đêm.
  */
 const TONE: Record<InterviewSessionStatus, string> = {
-  CREATED: 'bg-surface-sunken text-brand-950',
+  CREATED: 'bg-surface-sunken text-brand-600',
   IN_PROGRESS: 'bg-info-50 text-info-700',
   SUBMITTED: 'bg-info-50 text-info-700',
   SCORING: 'bg-warning-50 text-warning-700',

@@ -124,7 +124,7 @@ export function DesignSystemPage() {
 
       <Section
         title="Màu thương hiệu"
-        description="Thang màu chính. Hành động chính dùng brand-950, hover sang brand-800."
+        description="Thang màu chính. Hành động chính dùng brand-600, hover sang brand-700."
       >
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {BRAND_SWATCHES.map((swatch) => (
@@ -205,6 +205,8 @@ export function DesignSystemPage() {
             <Button variant="ghost">Ghost</Button>
             <Button variant="danger">Danger</Button>
             <Button variant="link">Link</Button>
+            {/* Hành động chính màu vàng trên các màn phòng đêm, tối đa một mỗi màn (DESIGN.md). */}
+            <Button variant="accent">Accent</Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

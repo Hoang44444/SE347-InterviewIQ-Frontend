@@ -12,8 +12,6 @@ export interface ScoreSeriesMeta {
   fillClass: string
   /** Class cho ô màu trong chú thích (HTML). */
   swatchClass: string
-  /** Bản cho nền xanh đêm: trắng đặc cho điểm tổng, trắng mờ cho ba tiêu chí. */
-  dark: { strokeClass: string; fillClass: string; swatchClass: string; dash?: string }
 }
 
 function criterionLabel(key: ScoreKey): string {
@@ -22,7 +20,7 @@ function criterionLabel(key: ScoreKey): string {
 
 /**
  * Bốn đường của biểu đồ xu hướng. Màu lấy từ token có sẵn chứ không thêm màu
- * mới; điểm tổng dùng xanh đêm của thương hiệu và nét đậm để nổi nhất. "Nội dung" dùng
+ * mới; điểm tổng dùng màu thương hiệu và nét đậm để nổi nhất. "Nội dung" dùng
  * màu xám chứ không dùng info: info cùng tông xanh với brand nên hai đường gần
  * như không phân biệt được.
  */
@@ -30,10 +28,9 @@ export const SCORE_SERIES: readonly ScoreSeriesMeta[] = [
   {
     key: 'overallScore',
     label: 'Điểm tổng',
-    strokeClass: 'stroke-brand-950',
-    fillClass: 'fill-brand-950',
-    swatchClass: 'bg-brand-950',
-    dark: { strokeClass: 'stroke-white', fillClass: 'fill-white', swatchClass: 'bg-white' },
+    strokeClass: 'stroke-brand-600',
+    fillClass: 'fill-brand-600',
+    swatchClass: 'bg-brand-600',
   },
   {
     key: 'contentScore',
@@ -41,11 +38,6 @@ export const SCORE_SERIES: readonly ScoreSeriesMeta[] = [
     strokeClass: 'stroke-content-muted',
     fillClass: 'fill-content-muted',
     swatchClass: 'bg-content-muted',
-    dark: {
-      strokeClass: 'stroke-white/55',
-      fillClass: 'fill-white/55',
-      swatchClass: 'bg-white/55',
-    },
   },
   {
     key: 'relevanceScore',
@@ -53,12 +45,6 @@ export const SCORE_SERIES: readonly ScoreSeriesMeta[] = [
     strokeClass: 'stroke-success-600',
     fillClass: 'fill-success-600',
     swatchClass: 'bg-success-600',
-    dark: {
-      strokeClass: 'stroke-white/55',
-      fillClass: 'fill-white/55',
-      swatchClass: 'bg-white/55',
-      dash: '6 4',
-    },
   },
   {
     key: 'confidenceScore',
@@ -66,12 +52,6 @@ export const SCORE_SERIES: readonly ScoreSeriesMeta[] = [
     strokeClass: 'stroke-warning-600',
     fillClass: 'fill-warning-600',
     swatchClass: 'bg-warning-600',
-    dark: {
-      strokeClass: 'stroke-white/55',
-      fillClass: 'fill-white/55',
-      swatchClass: 'bg-white/55',
-      dash: '2 4',
-    },
   },
 ]
 

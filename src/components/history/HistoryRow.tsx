@@ -26,7 +26,7 @@ function StatusMark({ status }: { status: InterviewHistoryItem['status'] }) {
       aria-hidden
       className={cn(
         'size-2 shrink-0 rounded-full',
-        isDone && 'bg-brand-950',
+        isDone && 'bg-brand-600',
         isFailed && 'bg-danger-600',
         !isDone && !isFailed && 'border-[1.5px] border-content-subtle',
       )}
@@ -100,7 +100,7 @@ export function HistoryRow({ item, onDelete, delta, isSelected = false }: Histor
               className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-sunken max-md:ml-auto max-md:w-16"
             >
               <div
-                className="animate-bar-grow h-full origin-left rounded-full bg-brand-950"
+                className="animate-bar-grow h-full origin-left rounded-full bg-brand-600"
                 style={{ width: `${percent}%` }}
               />
             </div>

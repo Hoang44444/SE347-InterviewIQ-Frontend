@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { Button, Input, Stack, TransitionLink } from '@/components/ui'
+import { AuthHeading, AuthSubmitButton } from '@/components/auth'
+import { Input, PasswordInput, Stack, TransitionLink } from '@/components/ui'
 import { EMAIL_PATTERN, PASSWORD_MAX_LENGTH } from '@/constants/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -128,12 +129,7 @@ export function LoginPage() {
 
   return (
     <Stack gap="lg">
-      <div>
-        <h1 className="text-xl font-semibold text-content">Đăng nhập</h1>
-        <p className="mt-1 text-sm text-content-muted">
-          Tiếp tục hành trình luyện phỏng vấn của bạn.
-        </p>
-      </div>
+      <AuthHeading title="Đăng nhập">Tiếp tục hành trình luyện phỏng vấn của bạn.</AuthHeading>
 
       {/* noValidate: tự báo lỗi dưới từng ô cho đồng bộ, không dùng bong bóng của trình duyệt. */}
       <form noValidate onSubmit={handleSubmit}>
@@ -149,16 +145,26 @@ export function LoginPage() {
             error={fieldErrors.email}
             placeholder="ban@example.com"
           />
-          <Input
+          {/*
+            Ô mật khẩu đăng nhập KHÔNG kiểm luật mật khẩu mạnh: tài khoản tạo
+            trước khi có luật đó vẫn phải đăng nhập được.
+          */}
+          <PasswordInput
             id={fieldId('password')}
             label="Mật khẩu"
-            type="password"
             autoComplete="current-password"
             required
             value={values.password}
             onChange={handleChange('password')}
             error={fieldErrors.password}
           />
+
+          <TransitionLink
+            to={ROUTES.forgotPassword}
+            className="self-end text-sm font-medium text-brand-600 hover:underline"
+          >
+            Quên mật khẩu?
+          </TransitionLink>
 
           {formError && (
             <p
@@ -169,9 +175,9 @@ export function LoginPage() {
             </p>
           )}
 
-          <Button type="submit" isLoading={isSubmitting} fullWidth className="mt-2">
+          <AuthSubmitButton isLoading={isSubmitting} className="mt-2">
             Đăng nhập
-          </Button>
+          </AuthSubmitButton>
         </Stack>
       </form>
 

@@ -27,6 +27,12 @@ export const OTP_RESEND_COOLDOWN_SECONDS = 60
 /** Thông tin đăng ký đang chờ sống 15 phút và không được gia hạn khi gửi lại OTP. */
 export const PENDING_REGISTRATION_TTL_MS = 15 * 60 * 1000
 
+/** Nhập sai OTP quá số lần này thì backend xoá mã, phải gửi lại mã mới. */
+export const OTP_MAX_ATTEMPTS = 5
+
+/** Reset token của luồng quên mật khẩu sống 10 phút và chỉ dùng được một lần. */
+export const PASSWORD_RESET_TOKEN_TTL_MINUTES = 10
+
 /**
  * Backend trả cùng một mã lỗi cho nhiều tình huống khác nhau, chỉ phân biệt
  * được qua message. Giữ đúng nguyên văn bên AuthService.
@@ -34,4 +40,8 @@ export const PENDING_REGISTRATION_TTL_MS = 15 * 60 * 1000
 export const AUTH_ERROR_MESSAGES = {
   registrationExpired: 'Registration expired, please register again',
   autoLoginFailed: 'Account created but automatic login failed, please log in',
+  /** Đổi mật khẩu khi đang đăng nhập: đặt lại đúng mật khẩu cũ. */
+  newPasswordSameAsCurrent: 'New password must be different from the current password',
+  /** Quên mật khẩu bước 3: reset token hết hạn, đã dùng rồi, hoặc sai. */
+  invalidResetToken: 'Invalid or expired reset token, please request a new OTP',
 } as const

@@ -47,7 +47,7 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
         aria-label={label}
         className={cn(
           shape,
-          'inline-flex items-center justify-center bg-surface-sunken font-semibold text-brand-950',
+          'inline-flex items-center justify-center bg-surface-sunken font-semibold text-brand-600',
         )}
       >
         {initialsOf(name)}

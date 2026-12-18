@@ -118,11 +118,10 @@ Giấy trắng, mực xanh đêm, và một thang xám lạnh đủ dùng cho ch
 
 ### Primary
 
-- **Night Ink** (oklch(0.256 0.08 259), token `--color-brand-950`): nút chính, khung camera và các khối tối, tiến độ câu hỏi, thanh so sánh điểm.
-- **Score Indigo** (oklch(0.28 0.12 282), `--color-score-panel`): nền khối điểm ở Tổng quan và khối "chưa có buổi nào" thay chỗ nó. Cùng độ đậm với Night Ink, lệch tông sang tím nên đứng cạnh nút và thanh xanh đêm vẫn liền màu; chữ trắng trên nền này đạt khoảng 15:1. Chỉ dùng ở hai chỗ này.
-- **Night Deep** (oklch(0.411 0.145 259), `--color-brand-800`): nền nút chính khi rê chuột.
-- **Link Blue** (oklch(0.481 0.176 259), `--color-brand-700`): liên kết chữ như "Đăng nhập".
-- **Focus Blue** (oklch(0.553 0.196 259), `--color-brand-600`): viền focus bàn phím và robot mascot; không dùng làm nền hay nút.
+- **Night Ink** (oklch(0.256 0.08 259), token `--color-brand-600`, sau khi thang brand được dời sang xanh đêm): nút chính, khung camera và các khối tối, tiến độ câu hỏi, thanh so sánh điểm.
+- **Night Deep** (oklch(0.34 0.1 259), `--color-brand-500`): nền nút chính khi rê chuột.
+- **Link Blue** (cùng màu Night Ink, `--color-brand-600`): liên kết chữ như "Đăng nhập".
+- **Focus Blue** (thang cũ, nay không còn token riêng; viền focus dùng `outline-brand-600`)
 
 ### Neutral
 
@@ -137,7 +136,7 @@ Màu trạng thái (`success`, `warning`, `danger`, `info`) chỉ dùng cho tìn
 
 ### Named Rules
 
-**The One Accent Rule.** Xanh đêm là màu nhấn của app. Ngoại lệ duy nhất là Score Indigo, dành riêng cho khối điểm ở Tổng quan. Muốn một khối khác nổi lên thì làm nó xanh đêm và to hơn, không thêm màu thứ ba.
+**The One Accent Rule.** Xanh đêm là màu nhấn của app. Muốn một khối nổi lên thì làm nó xanh đêm và to hơn, không thêm màu thứ hai.
 
 **The Paper Stays White Rule.** Nền trang là `paper`, không phải kem hay xám nhạt. Chỗ cần tách lớp dùng `hairline`, không dùng nền màu.
 
@@ -156,13 +155,13 @@ Màu trạng thái (`success`, `warning`, `danger`, `info`) chỉ dùng cho tìn
 
 Số có độ rộng cố định (`tabular-nums`) ở điểm, đồng hồ và bộ đếm.
 
-### Chuyển động ở Tổng quan
+### Chuyển động
 
-Một lần khi vào trang, không lặp: các khối nổi lên nối tiếp (`animate-rise-in`), số điểm đếm từ 0 lên (`useCountUp`, 0,9 giây), đường biểu đồ vẽ dần từ trái sang phải rồi các chấm bật ra, thanh so sánh dài ra từ mép trái. Đổi khoảng ngày thì số đếm từ số cũ sang số mới. Bật giảm chuyển động thì hiện thẳng trạng thái cuối.
+Một lần khi vào trang, không lặp: các khối nổi lên (`animate-rise-in`, xếp lượt bằng `stagger-N`), vạch của `StageChip` dài ra, đường và chấm của biểu đồ trang Lịch sử vẽ dần, số điểm trung bình đếm từ 0 lên (`useCountUp`, 0,9 giây). Bật giảm chuyển động thì hiện thẳng trạng thái cuối.
 
 ## Layout
 
-Khung nội dung `max-w-page` (72rem) canh giữa. Trang chủ chia hai cột từ 64rem (chữ bên trái, dải ảnh bên phải). Tổng quan mở bằng một hàng đầu gọn (lời chào bên trái; lọc ngày và nút bắt đầu bên phải), rồi khối xanh đêm chiếm cả hàng (điểm và ba số phụ bên trái, biểu đồ bên phải), rồi hai thẻ so sánh tiêu chí và nhận xét AI cao bằng nhau. Phòng phỏng vấn: câu hỏi nằm trên cùng, bên dưới là camera và một thẻ ghi chú cao bằng camera; phòng chờ là camera bên trái, thẻ phòng chờ bên phải, nút bắt đầu nằm ở đáy thẻ. Tạo phòng (`/interviews/new`) là trang riêng, không còn hộp thoại: bên trái ba bước đánh số nối nhau bằng một sợi dọc (CV, tên buổi, JD tuỳ chọn), bên phải một khối xanh đêm dính khi cuộn (`RoomTicket`, "phiếu phòng") dựng lại phòng ngay khi gõ, có đường cắt đứt nét hai khuyết tròn, ba vạch tiến độ và nút Tạo phòng đảo màu nằm ở đáy khối; dưới 64rem phiếu xuống dưới form. Danh sách buổi (`/interviews`) mở bằng một khối xanh đêm `PracticeBoard` (buổi nên làm tiếp ở trên, đường đục lỗ, rồi "đường đi" năm chặng tạo, làm bài, nộp, chấm, kết quả kèm số buổi ở từng chặng và bấm để lọc), bên dưới mỗi buổi là một tấm vé: cuống bên trái mang ngày tạo, thân có tên, số câu hỏi, chip giai đoạn và nút chính, chip nằm cùng một cột ở mọi vé. Lịch sử (`/history`) không có khối đặc nào: nền trắng, hai đường kẻ ngang. Trên cùng là "bản đồ tiến bộ" (`ProgressMap`): bên trái điểm trung bình chữ rất lớn cùng ba số phụ, bên phải biểu đồ chấm (ngang là ngày thật, dọc là điểm 0 đến 10, một màu xanh đêm, chấm bấm được); bấm chấm thì dòng thông tin dưới biểu đồ đổi theo và bảng cuộn tới dòng của buổi đó. Dưới là bộ lọc phẳng rồi một bảng dày kẻ mảnh gom theo tháng (ngày, buổi, điểm số lớn kèm thanh, trạng thái là chấm nhỏ và chữ, hành động); dưới md bảng xếp thành khối. Điểm chỉ dùng xanh đêm và chữ, không tô cam, xanh, đỏ; chỉ trạng thái Thất bại có chấm đỏ. Số liệu tóm tắt chỉ tính trên trang đang xem. Chip giai đoạn (`StageChip`) là năm vạch (đã qua đặc, hiện tại dài hơn, sắp tới mờ) cùng một màu với chữ trạng thái. Mọi hàng cùng chiều cao thì canh đáy bằng nhau, không canh giữa theo chiều dọc. Dưới 64rem mọi thứ xếp dọc.
+Khung nội dung `max-w-page` (72rem) canh giữa. Trang chủ chia hai cột từ 64rem (chữ bên trái, dải ảnh bên phải). Tổng quan giữ bố cục hiện có trên `main` (chưa thiết kế lại theo hệ này). Phòng phỏng vấn: câu hỏi nằm trên cùng, bên dưới là camera và một thẻ ghi chú cao bằng camera; phòng chờ là camera bên trái, thẻ phòng chờ bên phải, nút bắt đầu nằm ở đáy thẻ. Tạo phòng (`/interviews/new`) là trang riêng, không còn hộp thoại: bên trái ba bước đánh số nối nhau bằng một sợi dọc (CV, tên buổi, JD tuỳ chọn), bên phải một khối xanh đêm dính khi cuộn (`RoomTicket`, "phiếu phòng") dựng lại phòng ngay khi gõ, có đường cắt đứt nét hai khuyết tròn, ba vạch tiến độ và nút Tạo phòng đảo màu nằm ở đáy khối; dưới 64rem phiếu xuống dưới form. Danh sách buổi (`/interviews`) mở bằng một khối xanh đêm `PracticeBoard` (buổi nên làm tiếp ở trên, đường đục lỗ, rồi "đường đi" năm chặng tạo, làm bài, nộp, chấm, kết quả kèm số buổi ở từng chặng và bấm để lọc), bên dưới mỗi buổi là một tấm vé: cuống bên trái mang ngày tạo, thân có tên, số câu hỏi, chip giai đoạn và nút chính, chip nằm cùng một cột ở mọi vé. Lịch sử (`/history`) không có khối đặc nào: nền trắng, hai đường kẻ ngang. Trên cùng là "bản đồ tiến bộ" (`ProgressMap`): bên trái điểm trung bình chữ rất lớn cùng ba số phụ, bên phải biểu đồ chấm (ngang là ngày thật, dọc là điểm 0 đến 10, một màu xanh đêm, chấm bấm được); bấm chấm thì dòng thông tin dưới biểu đồ đổi theo và bảng cuộn tới dòng của buổi đó. Dưới là bộ lọc phẳng rồi một bảng dày kẻ mảnh gom theo tháng (ngày, buổi, điểm số lớn kèm thanh, trạng thái là chấm nhỏ và chữ, hành động); dưới md bảng xếp thành khối. Điểm chỉ dùng xanh đêm và chữ, không tô cam, xanh, đỏ; chỉ trạng thái Thất bại có chấm đỏ. Số liệu tóm tắt chỉ tính trên trang đang xem. Chip giai đoạn (`StageChip`) là năm vạch (đã qua đặc, hiện tại dài hơn, sắp tới mờ) cùng một màu với chữ trạng thái. Mọi hàng cùng chiều cao thì canh đáy bằng nhau, không canh giữa theo chiều dọc. Dưới 64rem mọi thứ xếp dọc.
 
 Khoảng cách theo thang 4px của dự án (`--space-xs` 4px đến `--space-xl` 32px). Phòng phỏng vấn phải vừa một màn hình khi đang ghi hình (biến `--room-chrome`).
 
@@ -189,7 +188,7 @@ Trên khối xanh đêm nút chính đảo màu: nền trắng, chữ Night Ink,
 
 ### Ink panel
 
-Khối bo `panel`, nền Night Ink (riêng khối điểm ở Tổng quan dùng Score Indigo), chữ trắng; chữ phụ trắng 80%, đơn vị và nhãn nhỏ trắng 60%, đường kẻ trắng 15%. Là nơi duy nhất trên màn hình có nền đặc màu. Trang chủ dùng nó làm khung ảnh; Tổng quan dùng làm khối điểm; trạng thái chưa có buổi nào dùng nó làm lời mời.
+Khối bo `panel`, nền Night Ink, chữ trắng; chữ phụ trắng 80%, đơn vị và nhãn nhỏ trắng 60%, đường kẻ trắng 15%. Là nơi duy nhất trên màn hình có nền đặc màu. Trang chủ dùng nó làm khung ảnh; các trạng thái chưa có buổi nào ở Phòng phỏng vấn dùng nó làm lời mời.
 
 ### Cards
 
@@ -217,7 +216,7 @@ Câu hỏi là chữ Headline đứng thẳng trên nền trang (điện thoại
 ### Don't:
 
 - **Don't** dùng nền xanh nhạt (`brand-50`, `brand-100`) cho khối, chip hay thông báo; dùng viền `hairline` hoặc Mist.
-- **Don't** thêm màu nhấn nào ngoài Night Ink và Score Indigo (vàng, kem...) và không đổi nền trang sang kem. Score Indigo không dùng cho nút, thẻ hay chip.
+- **Don't** thêm màu nhấn nào ngoài Night Ink (vàng, kem...) và không đổi nền trang sang kem.
 - **Don't** đổ bóng cho thẻ; bóng chỉ dành cho nút chính trang chủ và lớp nổi.
 - **Don't** hứa điều sản phẩm chưa có: không "miễn phí", không điểm tức thì, không số liệu bịa.
 - **Don't** để chuyển động lặp quá 5 giây; giảm chuyển động thì dừng hẳn.

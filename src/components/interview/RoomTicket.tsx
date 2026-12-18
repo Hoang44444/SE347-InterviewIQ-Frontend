@@ -14,7 +14,7 @@ function StatusMark({ done }: { done: boolean }) {
       aria-hidden
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-200',
-        done ? 'bg-white text-brand-950' : 'ring-1 ring-white/30 ring-inset',
+        done ? 'bg-white text-brand-600' : 'ring-1 ring-white/30 ring-inset',
       )}
     >
       {done && (
@@ -84,7 +84,7 @@ export function RoomTicket({ title, cvName, jdLength, actions }: RoomTicketProps
   return (
     <aside
       aria-label="Xem trước phòng phỏng vấn"
-      className="animate-rise-in stagger-2 relative flex flex-col overflow-hidden rounded-panel bg-brand-950 p-6 text-white md:p-8"
+      className="animate-rise-in stagger-2 relative flex flex-col overflow-hidden rounded-panel bg-brand-600 p-6 text-white md:p-8"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-semibold tracking-wide text-white/60 uppercase">Phòng của bạn</p>
