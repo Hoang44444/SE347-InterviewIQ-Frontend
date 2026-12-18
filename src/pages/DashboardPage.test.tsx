@@ -158,7 +158,10 @@ test('có điểm: ô số liệu, hai biểu đồ, chênh lệch và nhận x�
   expect(
     await screen.findByRole('img', { name: 'Xu hướng điểm của 3 buổi gần nhất' }),
   ).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: /So sánh theo tiêu chí/ })).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'So sánh theo tiêu chí' })).toBeInTheDocument()
+  expect(
+    screen.getByText('Buổi gần nhất của bạn được 7,4/10, cao hơn 0,3 điểm so với buổi liền trước.'),
+  ).toBeInTheDocument()
   expect(screen.getByText('6,4')).toBeInTheDocument()
   expect(screen.getByText('14')).toBeInTheDocument()
   expect(screen.getByText('+0,3')).toBeInTheDocument()
@@ -170,7 +173,7 @@ test('có điểm: ô số liệu, hai biểu đồ, chênh lệch và nhận x�
   expect(screen.queryByRole('button', { name: /nhận xét/ })).not.toBeInTheDocument()
 })
 
-test('đổi mốc so sánh của radar sang một buổi cụ thể', async () => {
+test('đổi mốc so sánh của các thanh tiêu chí sang một buổi cụ thể', async () => {
   setup({
     'GET /interviews/stats': ok(scoredStats),
     'GET /interviews/insight': ok(insightState()),
@@ -179,8 +182,8 @@ test('đổi mốc so sánh của radar sang một buổi cụ thể', async () 
   const select = await screen.findByLabelText('So với')
   fireEvent.change(select, { target: { value: previous.id } })
 
-  const radar = screen.getByRole('img', { name: /So sánh theo tiêu chí/ })
-  expect(radar).toHaveAccessibleName(/Buổi 10\/10: Nội dung 7,1/)
+  const bars = screen.getByRole('list', { name: 'So sánh theo tiêu chí' })
+  expect(bars).toHaveTextContent(/Nội dung[\s\S]*Buổi 10\/10 7,1/)
   expect(screen.getByText('Buổi 10/10', { selector: 'li' })).toBeInTheDocument()
 })
 

@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { CreateInterviewPage } from './CreateInterviewPage'
 import { InterviewListPage } from './InterviewListPage'
 import { InterviewRoomPage } from './InterviewRoomPage'
 
@@ -98,15 +99,15 @@ function setup({
   storage.set(STORAGE_KEYS.accessToken, 'test-token')
   render(
     <ToastProvider>
-      <TestRouter initialEntries={['/interviews']}>
+      <TestRouter initialEntries={['/interviews/new']}>
         <Routes>
           <Route path="/interviews" element={<InterviewListPage />} />
+          <Route path="/interviews/new" element={<CreateInterviewPage />} />
           <Route path="/interviews/:id" element={<InterviewRoomPage />} />
         </Routes>
       </TestRouter>
     </ToastProvider>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Tạo buổi mới' }))
   return requests
 }
 
@@ -154,7 +155,7 @@ test('loads owned CVs with bearer token, disables unavailable options, and submi
     expect(screen.getByRole('option', { name: new RegExp(name) })).toBeDisabled()
   }
   expect(screen.getByRole('option', { name: 'backend-cv.pdf' })).toHaveValue(cvId)
-  expect(within(screen.getByRole('dialog')).getAllByRole('textbox')).toHaveLength(2)
+  expect(screen.getAllByRole('textbox')).toHaveLength(2)
   submit()
   expect(await screen.findByRole('heading', { name: 'Bộ câu hỏi phỏng vấn' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Phỏng vấn Backend Developer' })).toBeInTheDocument()
@@ -173,7 +174,6 @@ test('loads owned CVs with bearer token, disables unavailable options, and submi
   )
   // CREATED has no questions yet: entering the room must not fetch the legacy room or start AI/media.
   expect(requests.map(({ url }) => url)).toEqual([
-    '/interview-session',
     '/cvs',
     '/interview-session',
     '/interview-session',
@@ -228,8 +228,7 @@ test('locks submission and dismissal while creating, including duplicate submit 
   fireEvent.submit(form)
   await waitFor(() => expect(requests.filter(({ method }) => method === 'post')).toHaveLength(1))
   expect(screen.getByRole('button', { name: /Đang tạo phòng…/ })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Huỷ' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Đóng' })).toBeDisabled()
+  expect(screen.getByRole('link', { name: 'Huỷ' })).toHaveAttribute('aria-disabled', 'true')
   await act(async () => resolve({ publicId: sessionId }))
   expect(await screen.findByRole('heading', { name: 'Bộ câu hỏi phỏng vấn' })).toBeInTheDocument()
 })
@@ -348,4 +347,16 @@ test('opens the newly created room URL in a fresh navigation without using legac
   expect(await screen.findByRole('heading', { name: 'Bộ câu hỏi phỏng vấn' })).toBeInTheDocument()
   expect(requests).toHaveLength(1)
   expect(requests[0].url).toBe('/interview-session')
+})
+
+test('the room ticket mirrors the CV, title and JD as they are filled in', async () => {
+  setup()
+  const ticket = await screen.findByRole('complementary', { name: 'Xem trước phòng phỏng vấn' })
+  expect(ticket).toHaveTextContent('0/2 mục bắt buộc')
+  expect(ticket).toHaveTextContent('Tên buổi phỏng vấn')
+  await fillForm('  Phỏng vấn Backend Developer  ', 'NestJS')
+  expect(ticket).toHaveTextContent('2/2 mục bắt buộc')
+  expect(ticket).toHaveTextContent('Phỏng vấn Backend Developer')
+  expect(ticket).toHaveTextContent('backend-cv.pdf')
+  expect(ticket).toHaveTextContent('6 ký tự')
 })

@@ -9,12 +9,13 @@ import { cn } from '@/utils/cn'
  *  - link      : trông như một đường dẫn, không có nền
  */
 const VARIANT_CLASS = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600',
+  primary:
+    'bg-brand-950 font-semibold text-white hover:bg-brand-800 focus-visible:outline-brand-600',
   secondary:
     'bg-surface text-content ring-1 ring-border-strong hover:bg-surface-muted focus-visible:outline-brand-600',
   ghost: 'text-content-muted hover:bg-surface-sunken focus-visible:outline-brand-600',
   danger: 'bg-danger-600 text-white hover:bg-danger-700 focus-visible:outline-danger-600',
-  link: 'text-brand-600 underline-offset-4 hover:underline focus-visible:outline-brand-600',
+  link: 'text-brand-700 underline-offset-4 hover:underline focus-visible:outline-brand-600',
 } as const
 
 const SIZE_CLASS = {

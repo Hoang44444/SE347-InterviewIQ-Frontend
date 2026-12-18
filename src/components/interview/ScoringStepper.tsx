@@ -19,7 +19,7 @@ const STATE_LABEL: Record<StepState, string> = {
 
 const DOT: Record<StepState, string> = {
   done: 'bg-success-600 text-white',
-  current: 'bg-brand-600 text-white',
+  current: 'bg-brand-950 text-white',
   todo: 'bg-surface-sunken text-content-subtle ring-1 ring-border-strong',
   failed: 'bg-danger-600 text-white',
 }

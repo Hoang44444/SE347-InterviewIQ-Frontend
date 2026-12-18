@@ -1,37 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { CreateInterviewModal } from '@/components/interview/CreateInterviewModal'
 import {
   DeleteInterviewDialog,
   type DeleteInterviewTarget,
 } from '@/components/interview/DeleteInterviewDialog'
-import { Badge, Button, Card, EmptyState, PageHeader, Spinner, Stack } from '@/components/ui'
-import { isDeletable } from '@/constants/history'
-import { SESSION_STATUS_LABEL, SESSION_STATUS_TONE } from '@/constants/interview'
+import {
+  InterviewListSkeleton,
+  InterviewSessionRow,
+} from '@/components/interview/InterviewSessionRow'
+import { Button, buttonClass, Card, EmptyState, PageHeader, Stack } from '@/components/ui'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useStartInterviewSession } from '@/hooks/useStartInterviewSession'
-import { useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
 import { interviewService } from '@/services/interviewService'
 import type { ApiError, PageResult } from '@/types/api'
 import type {
-  CreatedInterviewSession,
   InterviewSession,
+  InterviewSessionStatus,
   InterviewRoomLocationState,
 } from '@/types/interview'
-import { formatDate } from '@/utils/format'
 import { isSessionId } from '@/utils/sessionId'
+
+/** Buổi còn việc để làm tiếp: chưa bắt đầu hoặc đang làm dở. Hiện lên đầu danh sách. */
+const WAITING_STATUSES: InterviewSessionStatus[] = ['CREATED', 'IN_PROGRESS']
 
 export function InterviewListPage() {
   useDocumentTitle('Phòng phỏng vấn')
-  const toast = useToast()
   const navigate = useNavigate()
   const [pageNumber, setPageNumber] = useState(1)
   const [page, setPage] = useState<PageResult<InterviewSession> | null>(null)
   const [loadError, setLoadError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
-  const [isModalOpen, setIsModalOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<DeleteInterviewTarget | null>(null)
   const requestRef = useRef(0)
 
@@ -78,13 +78,6 @@ export function InterviewListPage() {
     }
   }, [loadPage])
 
-  function handleCreated(createdSession: CreatedInterviewSession) {
-    setIsModalOpen(false)
-    toast.success('Đã tạo phòng phỏng vấn', createdSession.title)
-    const state: InterviewRoomLocationState = { createdSession }
-    navigate(ROUTES.interviewRoom(createdSession.publicId), { state })
-  }
-
   function changePage(nextPage: number) {
     setIsLoading(true)
     setLoadError('')
@@ -102,6 +95,13 @@ export function InterviewListPage() {
   }
 
   const items = page?.items ?? []
+  const waiting = items.filter((session) => WAITING_STATUSES.includes(session.status))
+  const finished = items.filter((session) => !WAITING_STATUSES.includes(session.status))
+  const isFirstPage = (page?.currentPage ?? 1) === 1
+  const description =
+    waiting.length > 0
+      ? `${waiting.length} buổi đang chờ bạn${isFirstPage ? '' : ' trên trang này'}. Làm tiếp hoặc tạo buổi mới.`
+      : 'Danh sách các buổi luyện tập của bạn.'
   const isEmptyAccount =
     items.length === 0 && pageNumber === 1 && !page?.hasNext && !page?.hasPrevious
 
@@ -109,8 +109,12 @@ export function InterviewListPage() {
     <Stack gap="lg">
       <PageHeader
         title="Phòng phỏng vấn"
-        description="Danh sách các buổi luyện tập của bạn."
-        actions={<Button onClick={() => setIsModalOpen(true)}>Tạo buổi mới</Button>}
+        description={description}
+        actions={
+          <Link to={ROUTES.interviewNew} className={buttonClass()}>
+            Tạo buổi mới
+          </Link>
+        }
       />
       {start.error && (
         <p role="alert" className="text-sm text-danger-700">
@@ -138,9 +142,7 @@ export function InterviewListPage() {
         </Stack>
       )}
       {isLoading ? (
-        <div role="status" aria-label="Đang tải danh sách" className="flex justify-center py-16">
-          <Spinner size="lg" />
-        </div>
+        <InterviewListSkeleton />
       ) : (
         <>
           {!loadError && items.length === 0 && (
@@ -150,74 +152,61 @@ export function InterviewListPage() {
               }
               description={
                 isEmptyAccount
-                  ? 'Tạo buổi đầu tiên để bắt đầu luyện tập.'
+                  ? 'Chọn một CV, nhận câu hỏi bám theo chính CV đó rồi luyện trả lời trước camera.'
                   : 'Chọn trang trước để xem các buổi phỏng vấn khác.'
               }
               action={
                 isEmptyAccount ? (
-                  <Button onClick={() => setIsModalOpen(true)}>Tạo buổi mới</Button>
+                  <Link to={ROUTES.interviewNew} className={buttonClass()}>
+                    Tạo buổi đầu tiên
+                  </Link>
                 ) : undefined
               }
             />
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {items.map((session) => (
-              <Card key={session.sessionPublicId} className="h-full">
-                <Stack gap="md">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="min-w-0 wrap-anywhere font-semibold text-content">
-                      <Link
-                        to={ROUTES.interviewRoom(session.sessionPublicId)}
-                        className="hover:underline focus-visible:outline-brand-600"
-                      >
-                        {session.title || 'Phòng phỏng vấn'}
-                      </Link>
-                    </h2>
-                    <Badge tone={SESSION_STATUS_TONE[session.status]}>
-                      {SESSION_STATUS_LABEL[session.status]}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-content-subtle">
-                    {session.totalQuestion} câu hỏi &middot; {formatDate(session.createdAt)}
-                  </p>
-                  {(session.status === 'CREATED' || isDeletable(session.status)) && (
-                    <div className="flex items-center gap-2">
-                      {session.status === 'CREATED' && (
-                        <Button
-                          onClick={() => void start.start(session)}
-                          disabled={
-                            start.isLocked || !!loadError || !isSessionId(session.sessionPublicId)
-                          }
-                          isLoading={start.startingId === session.sessionPublicId}
-                        >
-                          Bắt đầu
-                        </Button>
-                      )}
-                      {isDeletable(session.status) && (
-                        <Button
-                          variant="ghost"
-                          className="ml-auto"
-                          aria-label={`Xoá ${session.title || 'Phòng phỏng vấn'}`}
-                          disabled={start.isLocked || !!loadError}
-                          onClick={() =>
-                            setPendingDelete({
-                              id: session.sessionPublicId,
-                              title: session.title || 'Phòng phỏng vấn',
-                            })
-                          }
-                        >
-                          Xoá
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </Stack>
-              </Card>
+          {/* Hai nhóm: việc đang chờ bạn lên đầu, các buổi còn lại bên dưới. Chỉ có một nhóm thì bỏ tiêu đề. */}
+          {[
+            { title: 'Đang chờ bạn', sessions: waiting },
+            { title: 'Các buổi khác', sessions: finished },
+          ]
+            .filter((group) => group.sessions.length > 0)
+            .map((group, _index, groups) => (
+              <section key={group.title} className="flex flex-col gap-3">
+                {groups.length > 1 && (
+                  <h2 className="text-xl font-bold tracking-tight text-content">
+                    {group.title}{' '}
+                    <span className="font-medium text-content-subtle tabular-nums">
+                      {group.sessions.length}
+                    </span>
+                  </h2>
+                )}
+                <Card padding="none" radius="panel" className="overflow-hidden">
+                  <ul className="divide-y divide-border">
+                    {group.sessions.map((session) => (
+                      <InterviewSessionRow
+                        key={session.sessionPublicId}
+                        session={session}
+                        isLocked={start.isLocked || !!loadError}
+                        canStart={
+                          !start.isLocked && !loadError && isSessionId(session.sessionPublicId)
+                        }
+                        isStarting={start.startingId === session.sessionPublicId}
+                        onStart={() => void start.start(session)}
+                        onDelete={() =>
+                          setPendingDelete({
+                            id: session.sessionPublicId,
+                            title: session.title || 'Phòng phỏng vấn',
+                          })
+                        }
+                      />
+                    ))}
+                  </ul>
+                </Card>
+              </section>
             ))}
-          </div>
         </>
       )}
-      {page && (
+      {page && (page.totalPages > 1 || page.hasPrevious || page.hasNext) && (
         <nav
           aria-label="Phân trang buổi phỏng vấn"
           className="flex flex-wrap items-center justify-between gap-3"
@@ -248,9 +237,6 @@ export function InterviewListPage() {
         onClose={() => setPendingDelete(null)}
         onSettled={refreshAfterDelete}
       />
-      {isModalOpen && (
-        <CreateInterviewModal onClose={() => setIsModalOpen(false)} onCreated={handleCreated} />
-      )}
     </Stack>
   )
 }

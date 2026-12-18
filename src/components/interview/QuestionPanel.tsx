@@ -5,6 +5,16 @@ import type { Question } from '@/types/interview'
 import { cn } from '@/utils/cn'
 import { formatDuration } from '@/utils/format'
 
+/*
+ * Backend cho câu hỏi dài tới 500 ký tự. Câu ngắn được chữ to; câu dài hạ cỡ để khối câu hỏi
+ * không đẩy khung camera ra khỏi màn hình.
+ */
+function questionSizeClass(length: number) {
+  if (length <= 90) return 'text-xl sm:text-2xl lg:text-3xl'
+  if (length <= 220) return 'text-lg sm:text-xl'
+  return 'text-base sm:text-lg'
+}
+
 /* Từ ngưỡng này thanh thời gian chuyển màu nhắc sắp hết thời gian gợi ý. */
 const WARNING_RATIO = 0.75
 
@@ -46,21 +56,14 @@ export function QuestionPanel({
     <section
       aria-label="Câu hỏi hiện tại"
       className={cn(
-        'flex flex-col gap-4 rounded-panel border border-border bg-surface p-(--space-md) text-content shadow-card sm:flex-row sm:gap-6 sm:p-(--space-lg)',
+        // Màn rộng: câu hỏi đứng thẳng trên nền trang, không khung. Điện thoại: dải dính có viền để không lẫn với nội dung cuộn bên dưới.
+        'flex flex-col gap-4 bg-surface text-content max-lg:rounded-panel max-lg:border max-lg:border-border max-lg:p-(--space-md) sm:flex-row sm:gap-8',
         className,
       )}
     >
-      {/* Điện thoại bỏ nhân vật để thẻ dính chiếm ít chỗ nhất có thể. */}
-      <div className="hidden items-center gap-4 sm:flex sm:w-40 sm:shrink-0 sm:flex-col sm:items-start sm:gap-3">
-        <AiMascot mood={mood} className="w-16 shrink-0 sm:w-24" />
-        <p aria-hidden className="text-sm text-content-muted">
-          {caption}
-        </p>
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-4 sm:border-l sm:border-border sm:pl-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-brand-700">
+          <span className="text-sm font-semibold text-brand-950">
             Câu {index + 1}/{total}
           </span>
           <Badge tone={DOMAIN_TONE[question.domain]}>{DOMAIN_LABEL[question.domain]}</Badge>
@@ -73,7 +76,10 @@ export function QuestionPanel({
         {/* key để câu mới hiện lên lại mỗi lần chuyển câu. */}
         <h2
           key={question.id}
-          className="animate-rise-in text-xl font-semibold text-balance text-content sm:text-2xl"
+          className={cn(
+            'animate-rise-in leading-snug font-bold tracking-tight text-balance text-content',
+            questionSizeClass(question.content.length),
+          )}
         >
           {question.content}
         </h2>
@@ -110,13 +116,21 @@ export function QuestionPanel({
                 key={question.id}
                 className={cn(
                   'h-full origin-left transition-[scale,background-color] duration-1000 ease-linear',
-                  isOver || isNear ? 'bg-warning-600' : 'bg-brand-600',
+                  isOver || isNear ? 'bg-warning-600' : 'bg-brand-950',
                 )}
                 style={{ scale: `${Math.min(ratio, 1)} 1` }}
               />
             </div>
           )}
         </div>
+      </div>
+
+      {/* Điện thoại bỏ nhân vật để thẻ dính chiếm ít chỗ nhất có thể. */}
+      <div className="hidden w-36 shrink-0 flex-col items-start gap-3 sm:flex">
+        <AiMascot mood={mood} className="w-16 shrink-0" />
+        <p aria-hidden className="text-sm text-content-muted">
+          {caption}
+        </p>
       </div>
     </section>
   )

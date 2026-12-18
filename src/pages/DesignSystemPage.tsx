@@ -124,7 +124,7 @@ export function DesignSystemPage() {
 
       <Section
         title="Màu thương hiệu"
-        description="Thang màu chính. Hành động chính dùng brand-600, hover sang brand-700."
+        description="Thang màu chính. Hành động chính dùng brand-950, hover sang brand-800."
       >
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {BRAND_SWATCHES.map((swatch) => (

@@ -101,7 +101,12 @@ test('preserves backend order, nullable fields and all status labels; only CREAT
     ),
   )
   await screen.findByRole('heading', { name: 'Session 0' })
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
+  // Buổi đang chờ bạn (đã tạo, đang diễn ra) nằm nhóm đầu; còn lại ở nhóm sau. Mỗi buổi là một h3.
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'Đang chờ bạn 2',
+    'Các buổi khác 5',
+  ])
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
     statuses.map((_, index) => `Session ${index}`),
   )
   for (const [, label] of statuses) expect(screen.getByText(label)).toBeInTheDocument()

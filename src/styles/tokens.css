@@ -27,6 +27,12 @@
   --color-brand-800: oklch(0.411 0.145 259);
   --color-brand-900: oklch(0.36 0.118 259);
   --color-brand-950: oklch(0.256 0.08 259);
+  /*
+   * Tím chàm đậm cho khối điểm ở Tổng quan. Cùng độ đậm với brand-950, lệch tông sang tím
+   * (282 so với 259) nên đứng cạnh nút và thanh xanh đêm vẫn liền màu. Chữ trắng trên nền này
+   * đạt khoảng 15:1. Chỉ dùng cho khối điểm và khối giữ chỗ của nó khi chưa có buổi nào.
+   */
+  --color-score-panel: oklch(0.28 0.12 282);
 
   /* ---------- MÀU TRẠNG THÁI ---------- */
   /* Dùng đúng ngữ nghĩa: success = thành công, danger = xoá/lỗi, ... */
@@ -128,6 +134,14 @@
   --animate-menu-out: menu-out 0.12s var(--ease-in-quick) both;
   /* Nội dung nổi lên. Ghép với stagger-1, stagger-2... để xếp lượt. */
   --animate-rise-in: rise-in 0.6s var(--ease-out-soft) both;
+  /*
+   * Biểu đồ điểm vẽ dần từ trái sang phải (clip-path quét ngang), rồi các chấm bật ra; thanh so
+   * sánh dài ra từ mép trái. Chỉ chạy một lần khi vào trang, chỉ dùng transform nên không
+   * kích hoạt layout.
+   */
+  --animate-wipe-in: wipe-in 1.1s var(--ease-out-soft) 0.35s both;
+  --animate-pop-in: pop-in 0.35s var(--ease-spring) both;
+  --animate-bar-grow: bar-grow 0.9s var(--ease-out-soft) both;
   /* Đèn studio bật sáng dần, chỉ chạy một lần mỗi lượt truy cập. */
   --animate-lights-on: lights-on 1.2s var(--ease-out-soft) both;
   /* Đèn chập chờn rồi đứng ở mức yếu, dùng cho trang 404. */
@@ -190,6 +204,35 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @keyframes wipe-in {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
     }
   }
 
@@ -305,7 +348,7 @@
   --space-2xl: 3rem; /* 48px - khe giữa các section của trang */
   --modal-max-height: calc(100dvh - var(--space-xl));
   /* Chiều cao phần phòng phỏng vấn không phải khung camera (navbar, câu hỏi, nút, đệm). */
-  --room-chrome: 36rem;
+  --room-chrome: 28rem;
 }
 
 /*

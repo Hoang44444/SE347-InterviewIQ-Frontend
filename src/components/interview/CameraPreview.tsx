@@ -87,8 +87,8 @@ export function CameraPreview({
     <div className={cn('flex flex-col gap-3', className)}>
       <div
         className={cn(
-          'relative aspect-video overflow-hidden rounded-panel bg-surface-sunken ring-2 transition-shadow duration-300',
-          isRecording ? 'ring-danger-600' : 'ring-border',
+          'relative aspect-video overflow-hidden rounded-panel bg-brand-950 ring-2 transition-shadow duration-300',
+          isRecording ? 'ring-danger-600' : 'ring-transparent',
         )}
       >
         {stream ? (
@@ -105,7 +105,7 @@ export function CameraPreview({
             )}
           />
         ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-content-muted">
+          <div className="flex size-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-white/80">
             <svg
               aria-hidden
               viewBox="0 0 24 24"
