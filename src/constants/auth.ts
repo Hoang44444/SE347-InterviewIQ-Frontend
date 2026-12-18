@@ -30,6 +30,12 @@ export const PENDING_REGISTRATION_TTL_MS = 15 * 60 * 1000
 /** Nhập sai OTP quá số lần này thì backend xoá mã, phải gửi lại mã mới. */
 export const OTP_MAX_ATTEMPTS = 5
 
+/**
+ * Mã đúng thì sáu ô OTP gom lại thành dấu tick (vẽ tick kết thúc ở khoảng 0,9 giây).
+ * Chờ chừng này rồi mới chuyển bước hoặc chuyển trang, để hiệu ứng kịp chạy hết.
+ */
+export const OTP_VERIFIED_PAUSE_MS = 1100
+
 /** Reset token của luồng quên mật khẩu sống 10 phút và chỉ dùng được một lần. */
 export const PASSWORD_RESET_TOKEN_TTL_MINUTES = 10
 

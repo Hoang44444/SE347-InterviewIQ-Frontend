@@ -17,6 +17,7 @@ import {
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_MINUTES,
+  OTP_VERIFIED_PAUSE_MS,
 } from '@/constants/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { useCountdown } from '@/hooks/useCountdown'
@@ -56,6 +57,10 @@ export function ForgotPasswordPage() {
   const [otp, setOtp] = useState('')
   const [otpError, setOtpError] = useState('')
   const otpRef = useRef<HTMLInputElement>(null)
+  // Mã đúng: sáu ô gom thành dấu tick, chờ hiệu ứng chạy xong rồi mới sang bước 3.
+  const [isOtpVerified, setIsOtpVerified] = useState(false)
+  const nextStepTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(nextStepTimerRef.current), [])
 
   /** Chỉ sống trong state: không ghi xuống localStorage, không đưa vào URL. */
   const [resetToken, setResetToken] = useState('')
@@ -77,6 +82,10 @@ export function ForgotPasswordPage() {
 
   /** Về bước 1 khi mã hoặc token không còn dùng được. */
   function restartFlow(reason: string) {
+    // Đang chờ dấu tick mà quay lại thì huỷ, không để trang tự nhảy sang bước 3.
+    window.clearTimeout(nextStepTimerRef.current)
+    setIsOtpVerified(false)
+    setIsSubmitting(false)
     setStep(1)
     setOtp('')
     setResetToken('')
@@ -147,9 +156,16 @@ export function ForgotPasswordPage() {
     setIsSubmitting(true)
     try {
       const { resetToken: token } = await authService.verifyPasswordResetOtp({ email, otp: code })
-      setResetToken(token)
-      setStep(3)
+      // Giữ isSubmitting để ô và nút vẫn khoá trong lúc dấu tick chạy.
+      setIsOtpVerified(true)
+      nextStepTimerRef.current = window.setTimeout(() => {
+        setResetToken(token)
+        setIsOtpVerified(false)
+        setIsSubmitting(false)
+        setStep(3)
+      }, OTP_VERIFIED_PAUSE_MS)
     } catch (cause) {
+      setIsSubmitting(false)
       setOtp('')
       // Sai quá OTP_MAX_ATTEMPTS lần: backend đã xoá mã nên được gửi lại ngay.
       if (isApiError(cause) && cause.status === 429) {
@@ -162,8 +178,6 @@ export function ForgotPasswordPage() {
         return
       }
       setOtpError(getErrorMessage(cause, 'Không xác nhận được mã. Vui lòng thử lại.'))
-    } finally {
-      setIsSubmitting(false)
     }
   }
 
@@ -331,6 +345,7 @@ export function ForgotPasswordPage() {
                 onChange={handleOtpChange}
                 error={otpError || undefined}
                 disabled={isSubmitting}
+                status={isOtpVerified ? 'verified' : isSubmitting ? 'checking' : 'idle'}
                 autoFocus
               />
 
@@ -357,6 +372,7 @@ export function ForgotPasswordPage() {
                   variant="link"
                   size="sm"
                   isLoading={isResending}
+                  disabled={isOtpVerified}
                   onClick={() => void handleResend()}
                   className="h-auto px-0 align-baseline"
                 >
@@ -370,6 +386,7 @@ export function ForgotPasswordPage() {
               <Button
                 variant="link"
                 size="sm"
+                disabled={isOtpVerified}
                 onClick={() => restartFlow('')}
                 className="h-auto px-0 align-baseline"
               >

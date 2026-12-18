@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { ForgotPasswordPage } from './ForgotPasswordPage'
 
@@ -10,6 +10,12 @@ import { AuthProvider } from '@/contexts/AuthProvider'
 import { ToastProvider } from '@/contexts/ToastProvider'
 import { apiClient } from '@/services/apiClient'
 import { storage } from '@/utils/storage'
+
+// Rút thời gian chờ dấu tick cho test chạy nhanh; vẫn đủ để thấy trạng thái đã xác nhận.
+vi.mock('@/constants/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/constants/auth')>()),
+  OTP_VERIFIED_PAUSE_MS: 100,
+}))
 
 const email = 'hoang@example.com'
 const resetToken = 'a'.repeat(64)
@@ -144,6 +150,21 @@ test('đi trọn ba bước rồi về trang đăng nhập', async () => {
   })
   expect(storage.get<string>(STORAGE_KEYS.accessToken)).toBeNull()
   expect(storage.get<string>(STORAGE_KEYS.refreshToken)).toBeNull()
+})
+
+test('mã đúng thì gom thành dấu tick, khoá nút quay lại, rồi mới sang bước đặt mật khẩu', async () => {
+  setup()
+
+  submitEmail()
+  await screen.findByRole('heading', { name: 'Nhập mã xác nhận' })
+  submitOtp('123456')
+
+  expect(await screen.findByText('Mã đã được xác nhận')).toBeInTheDocument()
+  // Vẫn ở bước 2 trong lúc dấu tick chạy, và không cho quay lại giữa chừng.
+  expect(screen.getByRole('heading', { name: 'Nhập mã xác nhận' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Quay lại sửa' })).toBeDisabled()
+
+  expect(await screen.findByRole('heading', { name: 'Đặt mật khẩu mới' })).toBeInTheDocument()
 })
 
 test('reset token chỉ ở trong memory, không ghi xuống localStorage', async () => {
