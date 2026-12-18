@@ -12,3 +12,11 @@ export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/ap
 
 /** Thời gian chờ tối đa cho một request (ms). */
 export const REQUEST_TIMEOUT = 15_000
+
+/**
+ * Thời gian chờ cho request bắt backend gọi AI ngay trong lúc xử lý (ms).
+ * Backend chờ mỗi nhà cung cấp AI tối đa LLM_TIMEOUT_MS (mặc định 30 giây) và
+ * có thể thử thêm nhà cung cấp dự phòng, nên phải chờ lâu hơn hai lượt đó.
+ * Bỏ chờ sớm hơn thì giao diện báo lỗi trong khi backend vẫn tạo xong.
+ */
+export const AI_REQUEST_TIMEOUT = 75_000

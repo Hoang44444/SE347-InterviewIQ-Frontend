@@ -9,6 +9,8 @@ import {
   hasActiveDateRange,
 } from './dashboardService'
 
+import { AI_REQUEST_TIMEOUT, REQUEST_TIMEOUT } from '@/constants'
+
 const originalAdapter = apiClient.defaults.adapter
 afterEach(() => {
   apiClient.defaults.adapter = originalAdapter
@@ -52,6 +54,9 @@ test('đọc nhận xét bằng GET, tạo lại bằng POST', async () => {
     ['get', '/interviews/insight'],
     ['post', '/interviews/insight'],
   ])
+  // POST chờ AI nên được chờ lâu hơn mức mặc định; GET thì không cần.
+  expect(requests[0].timeout).toBe(REQUEST_TIMEOUT)
+  expect(requests[1].timeout).toBe(AI_REQUEST_TIMEOUT)
 })
 
 /**
