@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -124,7 +124,7 @@ interface Backend {
 }
 
 /** Dựng trang với một backend giả, trả về danh sách URL đã gọi. */
-function setup(id: string, backend: Backend = {}) {
+function setup(id: string, backend: Backend = {}, search = '') {
   storage.set(STORAGE_KEYS.accessToken, 'access-token')
   const urls: string[] = []
 
@@ -152,7 +152,7 @@ function setup(id: string, backend: Backend = {}) {
 
   render(
     <ToastProvider>
-      <MemoryRouter initialEntries={[`/history/${id}`]}>
+      <MemoryRouter initialEntries={[`/history/${id}${search}`]}>
         <Routes>
           <Route path="/history/:id" element={<HistoryDetailPage />} />
         </Routes>
@@ -162,14 +162,46 @@ function setup(id: string, backend: Backend = {}) {
   return urls
 }
 
-test('hiện điểm và nhận xét khi buổi đã chấm xong', async () => {
+/** Mở một tab của trang kết quả theo tên. */
+async function openTab(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole('tab', { name }))
+}
+
+test('hiện điểm tổng, ba tiêu chí và mở sẵn tab nhận xét khi buổi đã chấm xong', async () => {
   const urls = setup(sessionId, { detail: () => detail, result: () => result })
 
   expect(await screen.findByText('7,4')).toBeInTheDocument()
+  expect(screen.getByText('Chất lượng nội dung')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Nhận xét' })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByText('Nắm vững chuyên môn')).toBeInTheDocument()
   expect(screen.getByText('Áp dụng mô hình STAR.')).toBeInTheDocument()
-  expect(screen.getByText('nguyen-van-a-cv.pdf')).toBeInTheDocument()
   expect(urls).toContain(`/scoring/sessions/${sessionId}/result`)
+})
+
+test('đổi tab không làm mất dải điểm, và thông tin buổi nằm ở tab Thông tin', async () => {
+  setup(sessionId, { detail: () => detail, result: () => result })
+  await screen.findByText('7,4')
+  expect(screen.queryByText('nguyen-van-a-cv.pdf')).not.toBeInTheDocument()
+
+  await openTab('Thông tin')
+
+  expect(screen.getByText('nguyen-van-a-cv.pdf')).toBeInTheDocument()
+  expect(screen.getByText('Xây dựng REST API với NestJS')).toBeInTheDocument()
+  expect(screen.getByText('7,4')).toBeInTheDocument()
+  expect(screen.queryByText('Nắm vững chuyên môn')).not.toBeInTheDocument()
+})
+
+test('đường dẫn có ?tab= mở thẳng tab đó, tab lạ thì về tab mặc định', async () => {
+  setup(sessionId, { detail: () => detail, result: () => result }, '?tab=info')
+  expect(await screen.findByText('nguyen-van-a-cv.pdf')).toBeInTheDocument()
+})
+
+test('chưa có kết quả thì không có tab Nhận xét và mở sẵn tab Từng câu', async () => {
+  setup(sessionId, { detail: () => ({ ...detail, status: 'SCORING' }) })
+
+  expect(await screen.findByText('Hệ thống đang chấm bài')).toBeInTheDocument()
+  expect(screen.queryByRole('tab', { name: 'Nhận xét' })).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Từng câu' })).toHaveAttribute('aria-selected', 'true')
 })
 
 /**
@@ -211,6 +243,7 @@ test('buổi chưa nộp thì dẫn vào phòng phỏng vấn', async () => {
     'href',
     `/interviews/${sessionId}`,
   )
+  await openTab('Thông tin')
   // Chưa nộp thì không có thời lượng: hiện dấu gạch, không phải 00:00.
   expect(screen.getByText('—')).toBeInTheDocument()
 })
@@ -218,6 +251,7 @@ test('buổi chưa nộp thì dẫn vào phòng phỏng vấn', async () => {
 test('nói rõ CV không còn thay vì để ô trống', async () => {
   setup(sessionId, { detail: () => ({ ...detail, cv: null }), result: () => result })
 
+  await openTab('Thông tin')
   expect(await screen.findByText('Không còn')).toBeInTheDocument()
 })
 
@@ -248,6 +282,11 @@ test('buổi bị gắn cờ hiện nhật ký cảnh báo; buổi sạch thì k
   }
   setup(sessionId, { detail: () => flagged, result: () => result })
 
+  // Cảnh báo nằm ở tab Thông tin, nên tab có dấu số để không ai bỏ sót.
+  expect(
+    await screen.findByRole('tab', { name: /Thông tin\s*2\s*cảnh báo trong buổi/ }),
+  ).toBeVisible()
+  await openTab(/Thông tin/)
   expect(await screen.findByText('Cảnh báo trong buổi')).toBeInTheDocument()
   expect(screen.getByText('Rời tab phỏng vấn')).toBeInTheDocument()
   expect(screen.getByText('Không thấy khuôn mặt trong khung hình')).toBeInTheDocument()
@@ -256,8 +295,10 @@ test('buổi bị gắn cờ hiện nhật ký cảnh báo; buổi sạch thì k
 test('buổi không bị gắn cờ không hiện khối cảnh báo', async () => {
   setup(sessionId, { detail: () => detail, result: () => result })
 
+  await openTab('Thông tin')
   await screen.findByText('nguyen-van-a-cv.pdf')
   expect(screen.queryByText('Cảnh báo trong buổi')).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Thông tin' })).toBeInTheDocument()
 })
 
 test('nhận sự kiện SSE answer-scored thì bắn toast và tải kết quả mới', async () => {
@@ -368,12 +409,16 @@ test('dùng câu hỏi nhúng trong chi tiết, hiện video và transcript từ
     result: () => result,
   })
 
-  expect(await screen.findByText('Giải thích event loop trong Node.js.')).toBeInTheDocument()
+  await openTab('Từng câu')
+  expect(
+    await screen.findByRole('heading', { name: 'Giải thích event loop trong Node.js.' }),
+  ).toBeInTheDocument()
   expect(screen.getByText('Event loop xử lý callback theo từng pha.')).toBeInTheDocument()
   expect(screen.getByLabelText('Video câu trả lời 1')).toHaveAttribute(
     'src',
     'https://res.cloudinary.com/demo/video/upload/a1.webm',
   )
+  fireEvent.click(screen.getByRole('button', { name: /Câu 2/ }))
   expect(screen.getByText('Câu này không có bản ghi trả lời.')).toBeInTheDocument()
   expect(urls.some((url) => url.includes('/interview-session/'))).toBe(false)
 })
@@ -396,7 +441,10 @@ test('chi tiết chưa có câu hỏi thì lấy bộ câu hỏi của phiên v�
     }),
   })
 
-  expect(await screen.findByText('Bạn xử lý xung đột trong nhóm thế nào?')).toBeInTheDocument()
+  await openTab('Từng câu')
+  expect(
+    await screen.findByRole('heading', { name: 'Bạn xử lý xung đột trong nhóm thế nào?' }),
+  ).toBeInTheDocument()
   expect(screen.getByText('Chưa đọc được video và transcript của câu này.')).toBeInTheDocument()
   expect(urls).toContain(`/interview-session/${sessionId}/questions`)
 })
@@ -406,6 +454,7 @@ test('chi tiết chưa có câu hỏi thì lấy bộ câu hỏi của phiên v�
 test('không đọc được bộ câu hỏi thì nói gọn, không dựng báo lỗi', async () => {
   setup(sessionId, { detail: () => detail, result: () => result })
 
+  await openTab('Từng câu')
   expect(
     await screen.findByText('Không đọc được danh sách câu hỏi của buổi này.'),
   ).toBeInTheDocument()

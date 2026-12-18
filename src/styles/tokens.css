@@ -138,6 +138,10 @@
   --animate-swap-in-prev: swap-in-prev 0.4s var(--ease-out-soft) both;
   --animate-swap-out-next: swap-out-next 0.26s var(--ease-in-quick) both;
   --animate-swap-out-prev: swap-out-prev 0.26s var(--ease-in-quick) both;
+  /* Trang kết quả: thanh điểm dài ra từ trái (độ trễ từng thanh đặt inline), nội dung tab trượt vào theo hướng tab. */
+  --animate-bar-grow: bar-grow 0.8s var(--ease-out-soft) both;
+  --animate-tab-in-next: tab-in-next 0.24s var(--ease-out-soft) both;
+  --animate-tab-in-prev: tab-in-prev 0.24s var(--ease-out-soft) both;
   /* Đèn studio bật sáng dần, chỉ chạy một lần mỗi lượt truy cập. */
   --animate-lights-on: lights-on 1.2s var(--ease-out-soft) both;
   /* Đèn chập chờn rồi đứng ở mức yếu, dùng cho trang 404. */
@@ -279,6 +283,26 @@
     }
   }
 
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes tab-in-next {
+    from {
+      opacity: 0;
+      transform: translateX(0.5rem);
+    }
+  }
+
+  @keyframes tab-in-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-0.5rem);
+    }
+  }
+
   @keyframes rise-in {
     from {
       opacity: 0;
@@ -405,6 +429,8 @@
   --room-chrome: 36rem;
   /* Phần trang ngân hàng câu hỏi không phải khu làm việc: navbar, đệm trên dưới và chân trang. */
   --bank-chrome: 12rem;
+  /* Trang kết quả buổi phỏng vấn cũng khoá theo chiều cao màn hình: cùng phần chrome với ngân hàng câu hỏi. */
+  --result-chrome: 12rem;
 }
 
 /*

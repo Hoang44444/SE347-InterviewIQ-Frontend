@@ -1,20 +1,19 @@
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
-import {
-  CheatLogPanel,
-  HistoryQuestionPanel,
-  HistoryResultPanel,
-  HistoryTimeline,
-} from '@/components/history'
+import { HistoryQuestionPanel, HistoryResultPanel, SessionInfoPanel } from '@/components/history'
+import { FeedbackList } from '@/components/scoring'
 import {
   Badge,
   Button,
   buttonClass,
-  Card,
   EmptyState,
   PageHeader,
   Spinner,
   Stack,
+  Tabs,
+  tabPanelProps,
+  type TabItem,
 } from '@/components/ui'
 import { SESSION_STATUS_LABEL, SESSION_STATUS_TONE } from '@/constants/interview'
 import { SCORING_STREAM_STATUS_LABEL } from '@/constants/scoring'
@@ -25,11 +24,15 @@ import { useScoringStream } from '@/hooks/useScoringStream'
 import { useSessionResult } from '@/hooks/useSessionResult'
 import { useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
-import type { InterviewHistoryDetail } from '@/types/history'
-import { formatDurationLabel } from '@/utils/format'
+import { cn } from '@/utils/cn'
+
+type DetailTab = 'feedback' | 'questions' | 'info'
 
 export function HistoryDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Hướng của lần đổi tab gần nhất, để nội dung mới trượt vào từ đúng phía. Null là chưa đổi lần nào.
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const { detail, isLoading, loadError, isNotFound, reload } = useInterviewHistoryDetail(id)
 
   const toast = useToast()
@@ -128,97 +131,95 @@ export function HistoryDetailPage() {
     )
   }
 
-  return (
-    <Stack gap="lg">
-      {backLink}
+  const result = sessionResult.result
+  const tabs: TabItem<DetailTab>[] = [
+    ...(result ? [{ id: 'feedback' as const, label: 'Nhận xét' }] : []),
+    { id: 'questions', label: 'Từng câu' },
+    {
+      id: 'info',
+      label: 'Thông tin',
+      badge: detail.isFlagged ? (
+        <Badge tone="warning">
+          {detail.cheatSummary.totalCount}
+          <span className="sr-only"> cảnh báo trong buổi</span>
+        </Badge>
+      ) : undefined,
+    },
+  ]
+  const requestedTab = searchParams.get('tab')
+  const activeTab: DetailTab =
+    tabs.find((tab) => tab.id === requestedTab)?.id ?? (result ? 'feedback' : 'questions')
 
+  function handleTabChange(next: DetailTab) {
+    const from = tabs.findIndex((tab) => tab.id === activeTab)
+    const to = tabs.findIndex((tab) => tab.id === next)
+    setSlide(to > from ? 'next' : 'prev')
+    setSearchParams({ tab: next }, { replace: true })
+  }
+
+  return (
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-var(--result-chrome))] lg:min-h-[32rem]">
       <PageHeader
+        compact
+        className="shrink-0"
         title={detail.title || 'Buổi phỏng vấn'}
         description={streamStatusLabel || undefined}
         actions={
-          <Badge tone={SESSION_STATUS_TONE[detail.status]}>
-            {SESSION_STATUS_LABEL[detail.status]}
-          </Badge>
+          <>
+            {backLink}
+            <Badge tone={SESSION_STATUS_TONE[detail.status]}>
+              {SESSION_STATUS_LABEL[detail.status]}
+            </Badge>
+          </>
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+      <div className="shrink-0">
         <HistoryResultPanel
           status={detail.status}
-          result={sessionResult.result}
+          result={result}
           isLoading={sessionResult.isLoading}
           loadError={sessionResult.loadError}
           onRetry={handleRetryResult}
           roomTo={ROUTES.interviewRoom(detail.id)}
         />
-
-        <Stack gap="md">
-          <Card padding="lg">
-            <Stack gap="md">
-              <h2 className="font-semibold text-content">Thông tin buổi</h2>
-              <SessionFacts detail={detail} />
-            </Stack>
-          </Card>
-
-          <Card padding="lg">
-            <Stack gap="md">
-              <h2 className="font-semibold text-content">Tiến trình</h2>
-              <HistoryTimeline detail={detail} />
-            </Stack>
-          </Card>
-
-          {detail.isFlagged && (
-            <CheatLogPanel summary={detail.cheatSummary} logs={detail.cheatLogs} />
-          )}
-
-          {detail.jobDescription && (
-            <Card padding="lg">
-              <Stack gap="md">
-                <h2 className="font-semibold text-content">Mô tả công việc</h2>
-                <p className="text-sm whitespace-pre-line text-content-muted wrap-anywhere">
-                  {detail.jobDescription}
-                </p>
-              </Stack>
-            </Card>
-          )}
-        </Stack>
       </div>
 
-      <HistoryQuestionPanel
-        status={detail.status}
-        questions={questionList.questions}
-        isLoading={questionList.isLoading}
-        loadError={questionList.loadError}
-        isAnswerless={questionList.isAnswerless}
-        onRetry={questionList.reload}
+      <Tabs
+        className="shrink-0"
+        tabs={tabs}
+        value={activeTab}
+        onChange={handleTabChange}
+        idPrefix="result"
+        ariaLabel="Nội dung kết quả"
       />
-    </Stack>
-  )
-}
 
-function SessionFacts({ detail }: { detail: InterviewHistoryDetail }) {
-  return (
-    <dl className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <dt className="text-sm text-content-muted">Số câu hỏi</dt>
-        <dd className="text-sm font-medium text-content tabular-nums">{detail.totalQuestions}</dd>
+      <div
+        key={activeTab}
+        {...tabPanelProps('result', activeTab)}
+        className={cn(
+          'flex min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600',
+          activeTab === 'questions' ? 'lg:overflow-hidden' : 'lg:overflow-y-auto lg:pr-2',
+          slide === 'next' && 'animate-tab-in-next',
+          slide === 'prev' && 'animate-tab-in-prev',
+        )}
+      >
+        {activeTab === 'feedback' && result && (
+          <FeedbackList summary={result.summary} scoredAt={result.scores.scoredAt} />
+        )}
+        {activeTab === 'questions' && (
+          <HistoryQuestionPanel
+            status={detail.status}
+            questions={questionList.questions}
+            isLoading={questionList.isLoading}
+            loadError={questionList.loadError}
+            isAnswerless={questionList.isAnswerless}
+            onRetry={questionList.reload}
+            emotions={result?.emotionTimeline ?? []}
+          />
+        )}
+        {activeTab === 'info' && <SessionInfoPanel detail={detail} />}
       </div>
-      <div className="flex items-center justify-between gap-4">
-        <dt className="text-sm text-content-muted">Thời lượng</dt>
-        <dd className="text-sm font-medium text-content tabular-nums">
-          {formatDurationLabel(detail.durationSeconds)}
-        </dd>
-      </div>
-      <div className="flex items-start justify-between gap-4">
-        <dt className="text-sm text-content-muted">CV</dt>
-        {/*
-          Quan hệ CV là onDelete: SetNull, nên null ở đây có thể là chưa gắn CV
-          hoặc CV đã bị xoá. Nói rõ là không còn, đừng để ô trống.
-        */}
-        <dd className="min-w-0 text-right text-sm font-medium text-content wrap-anywhere">
-          {detail.cv ? detail.cv.fileName : <span className="text-content-subtle">Không còn</span>}
-        </dd>
-      </div>
-    </dl>
+    </div>
   )
 }
