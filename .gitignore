@@ -34,3 +34,6 @@ CLAUDE.md
 .claude/
 
 docs/superpowers/plans
+
+# Impeccable local state
+.impeccable/
