@@ -1,0 +1,329 @@
+/* Lucian UX/UI Prompt #432 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#432 */
+
+/*
+ * Vùng kéo thả CV. Mọi selector nằm dưới .cvdz để không rò ra ngoài.
+ * Màu lấy từ token trong src/styles/tokens.css; app hiện chỉ có giao diện sáng.
+ * Tắt chuyển động khi người dùng bật "giảm chuyển động" đã có rule chung ở index.css.
+ */
+.cvdz {
+  --cvdz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --cvdz-accent: var(--color-brand-600);
+  --cvdz-accent-soft: var(--color-brand-50);
+  --cvdz-line: var(--color-border);
+  --cvdz-line-2: var(--color-border-strong);
+  --cvdz-surface: var(--color-surface);
+  --cvdz-surface-3: var(--color-surface-sunken);
+  --cvdz-ink: var(--color-content);
+  --cvdz-ink-2: var(--color-content-muted);
+  --cvdz-ink-3: var(--color-content-subtle);
+  --cvdz-mint: var(--color-success-600);
+  --cvdz-danger: var(--color-danger-700);
+  --cvdz-shadow-strong: color-mix(in oklch, var(--color-content) 30%, transparent);
+
+  position: relative;
+  width: 100%;
+  color: var(--cvdz-ink);
+  letter-spacing: -0.01em;
+}
+
+.cvdz-dz {
+  position: relative;
+  width: 100%;
+  min-height: 228px;
+  padding: 24px;
+  border-radius: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: color-mix(in srgb, var(--cvdz-ink) 2.5%, transparent);
+  cursor: pointer;
+  transform: scale(var(--k, 1));
+  transition:
+    background-color 0.25s var(--cvdz-ease),
+    transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.cvdz.is-busy .cvdz-dz {
+  cursor: default;
+}
+.cvdz-dz::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px dashed var(--cvdz-line-2);
+  transition: border-color 0.25s var(--cvdz-ease);
+  pointer-events: none;
+}
+.cvdz-dz:hover::before {
+  border-color: color-mix(in srgb, var(--cvdz-ink) 30%, transparent);
+}
+.cvdz.is-drag .cvdz-dz {
+  --k: 1.03;
+  background: var(--cvdz-accent-soft);
+}
+.cvdz.is-drag .cvdz-dz::before {
+  border-style: solid;
+  border-color: var(--cvdz-accent);
+}
+.cvdz .cvdz-dz:focus-visible {
+  outline: 2px solid var(--cvdz-accent);
+  outline-offset: 3px;
+}
+
+.cvdz-idle,
+.cvdz-up {
+  grid-area: 1/1;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.cvdz-idle {
+  transition:
+    opacity 0.25s var(--cvdz-ease),
+    transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.cvdz.is-up .cvdz-idle {
+  opacity: 0;
+  transform: scale(0.85);
+  pointer-events: none;
+}
+
+.cvdz-ar {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--cvdz-surface);
+  box-shadow:
+    0 0 0 1px var(--cvdz-line),
+    0 10px 22px -12px var(--cvdz-shadow-strong);
+  color: var(--cvdz-ink-2);
+  animation: cvdz-bob 2.6s ease-in-out infinite;
+  transition:
+    color 0.2s,
+    transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cvdz-ar svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes cvdz-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.cvdz.is-drag .cvdz-ar {
+  color: var(--cvdz-accent);
+  animation: none;
+  transform: translateY(-8px) scale(1.08);
+}
+
+.cvdz-idle b {
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.cvdz-idle b + b {
+  display: none;
+  color: var(--cvdz-accent);
+}
+.cvdz.is-drag .cvdz-idle b:first-of-type {
+  display: none;
+}
+.cvdz.is-drag .cvdz-idle b + b {
+  display: block;
+}
+.cvdz-idle small {
+  margin-top: 5px;
+  max-width: 46ch;
+  font-size: 12px;
+  color: var(--cvdz-ink-3);
+  text-wrap: balance;
+}
+.cvdz-br {
+  font-weight: 650;
+  color: var(--cvdz-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--cvdz-accent) 40%, transparent);
+}
+
+.cvdz-up {
+  opacity: 0;
+  pointer-events: none;
+}
+.cvdz.is-up .cvdz-up {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cvdz.is-out .cvdz-up {
+  opacity: 0;
+  transform: translateY(10px) scale(0.94);
+  transition:
+    opacity 0.3s var(--cvdz-ease),
+    transform 0.35s var(--cvdz-ease);
+}
+
+.cvdz-st {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+}
+.cvdz-ring {
+  position: absolute;
+  inset: 0;
+  width: 112px;
+  height: 112px;
+  transform: rotate(-90deg);
+}
+.cvdz-ring circle {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.cvdz-ring .tk {
+  stroke: var(--cvdz-line);
+}
+/* Tiến độ thật đến theo từng đợt, nên vòng trượt mượt giữa hai mốc thay vì nhảy. */
+.cvdz-ring .pg {
+  stroke: var(--cvdz-accent);
+  stroke-dasharray: 289;
+  stroke-dashoffset: 289;
+  transition:
+    stroke 0.3s var(--cvdz-ease),
+    stroke-dashoffset 0.3s var(--cvdz-ease);
+}
+.cvdz.is-done .cvdz-ring .pg {
+  stroke: var(--cvdz-mint);
+}
+
+.cvdz-doc {
+  width: 50px;
+  height: 62px;
+  overflow: visible;
+}
+.cvdz.is-up .cvdz-doc {
+  animation: cvdz-drop 0.75s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+@keyframes cvdz-drop {
+  0% {
+    transform: translateY(-150px) rotate(-14deg);
+    opacity: 0;
+  }
+  45% {
+    transform: translateY(4px) rotate(2deg) scale(1.06, 0.9);
+    opacity: 1;
+  }
+  65% {
+    transform: translateY(-3px) scale(0.98, 1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+.cvdz-doc .pp {
+  fill: var(--cvdz-surface);
+  stroke: var(--cvdz-line-2);
+  stroke-width: 1.4;
+}
+.cvdz-doc .fd {
+  fill: var(--cvdz-surface-3);
+}
+.cvdz-doc .ln {
+  fill: var(--cvdz-line-2);
+}
+.cvdz-doc .tg {
+  fill: var(--color-content-subtle);
+}
+.cvdz-doc .tg.is-pdf {
+  fill: var(--color-danger-600);
+}
+.cvdz-doc text {
+  font:
+    800 8.5px/1 system-ui,
+    sans-serif;
+  fill: white;
+  letter-spacing: 0.02em;
+}
+
+.cvdz-ok {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cvdz-mint);
+  color: var(--cvdz-surface);
+  box-shadow:
+    0 0 0 3px var(--cvdz-surface),
+    0 6px 14px -6px var(--cvdz-mint);
+  opacity: 0;
+  transform: scale(0.2);
+}
+.cvdz-ok svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cvdz.is-done .cvdz-ok {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.15s,
+    transform 0.55s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+
+.cvdz-nm {
+  display: flex;
+  gap: 0.3em;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  max-width: min(320px, 100%);
+  white-space: nowrap;
+}
+/* Tên file dài thì cắt tên, phần trăm và trạng thái luôn còn nguyên. */
+.cvdz-nm span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cvdz-nm small {
+  flex-shrink: 0;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--cvdz-ink-3);
+}
+.cvdz.is-err .cvdz-nm small {
+  color: var(--cvdz-danger);
+}
+.cvdz-cancel {
+  margin-top: 8px;
+}
+
+.cvdz-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
