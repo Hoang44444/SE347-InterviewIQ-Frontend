@@ -133,6 +133,11 @@
   --animate-menu-out: menu-out 0.12s var(--ease-in-quick) both;
   /* Nội dung nổi lên. Ghép với stagger-1, stagger-2... để xếp lượt. */
   --animate-rise-in: rise-in 0.6s var(--ease-out-soft) both;
+  /* Đổi câu hỏi ở ngân hàng: câu mới trượt vào, câu cũ trượt ra, cùng một hướng (next: đi lên). */
+  --animate-swap-in-next: swap-in-next 0.4s var(--ease-out-soft) both;
+  --animate-swap-in-prev: swap-in-prev 0.4s var(--ease-out-soft) both;
+  --animate-swap-out-next: swap-out-next 0.26s var(--ease-in-quick) both;
+  --animate-swap-out-prev: swap-out-prev 0.26s var(--ease-in-quick) both;
   /* Đèn studio bật sáng dần, chỉ chạy một lần mỗi lượt truy cập. */
   --animate-lights-on: lights-on 1.2s var(--ease-out-soft) both;
   /* Đèn chập chờn rồi đứng ở mức yếu, dùng cho trang 404. */
@@ -243,6 +248,34 @@
     to {
       opacity: 0;
       transform: translateY(-0.25rem);
+    }
+  }
+
+  @keyframes swap-in-next {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+
+  @keyframes swap-in-prev {
+    from {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+  }
+
+  @keyframes swap-out-next {
+    to {
+      opacity: 0;
+      transform: translateY(-1.5rem);
+    }
+  }
+
+  @keyframes swap-out-prev {
+    to {
+      opacity: 0;
+      transform: translateY(1.5rem);
     }
   }
 
@@ -370,6 +403,8 @@
   --modal-max-height: calc(100dvh - var(--space-xl));
   /* Chiều cao phần phòng phỏng vấn không phải khung camera (navbar, câu hỏi, nút, đệm). */
   --room-chrome: 36rem;
+  /* Phần trang ngân hàng câu hỏi không phải khu làm việc: navbar, đệm trên dưới và chân trang. */
+  --bank-chrome: 12rem;
 }
 
 /*
