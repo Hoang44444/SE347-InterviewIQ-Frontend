@@ -16,16 +16,20 @@ interface SegmentedProps<T extends string> {
 
 /**
  * Nhóm chọn một trong vài mục, bấm một lần là xong. Dựng từ radio thật nên mũi tên và Tab đúng
- * như trình duyệt; mục đang chọn là khối xanh đêm, các mục còn lại chỉ có viền mảnh.
+ * như trình duyệt. Các mục nằm chung một rãnh bo tròn; mục đang chọn nổi lên thành nền trắng.
  */
 function Segmented<T extends string>({ legend, value, options, onChange }: SegmentedProps<T>) {
   const name = useId()
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{legend}</legend>
-      <div role="radiogroup" aria-label={legend} className="flex flex-wrap gap-2">
+      <div
+        role="radiogroup"
+        aria-label={legend}
+        className="scrollbar-none inline-flex max-w-full gap-0.5 overflow-x-auto overscroll-x-contain rounded-full bg-surface-sunken p-1"
+      >
         {options.map((option) => (
-          <label key={option.value || 'all'} className="relative cursor-pointer">
+          <label key={option.value || 'all'} className="relative shrink-0 cursor-pointer">
             <input
               type="radio"
               name={name}
@@ -36,10 +40,10 @@ function Segmented<T extends string>({ legend, value, options, onChange }: Segme
             />
             <span
               className={cn(
-                'inline-flex h-9 items-center rounded-full px-3 text-sm font-medium transition max-sm:min-h-11',
-                'text-content-muted ring-1 ring-border-strong ring-inset hover:bg-surface-sunken',
-                'peer-checked:bg-brand-600 peer-checked:text-white peer-checked:ring-brand-600 peer-checked:hover:bg-brand-600',
-                'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600',
+                'inline-flex h-9 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition max-sm:min-h-11 sm:px-4',
+                'text-content-muted hover:text-content',
+                'peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-content peer-checked:shadow-card',
+                'peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-brand-600',
               )}
             >
               {option.label}
@@ -52,7 +56,7 @@ function Segmented<T extends string>({ legend, value, options, onChange }: Segme
 }
 
 const DOMAIN_OPTIONS: SegmentedProps<QuestionDomain>['options'] = [
-  { value: '', label: 'Tất cả' },
+  { value: '', label: 'Mọi lĩnh vực' },
   ...(Object.keys(DOMAIN_LABEL) as QuestionDomain[]).map((value) => ({
     value,
     label: DOMAIN_LABEL[value],
@@ -60,7 +64,7 @@ const DOMAIN_OPTIONS: SegmentedProps<QuestionDomain>['options'] = [
 ]
 
 const DIFFICULTY_OPTIONS: SegmentedProps<QuestionDifficulty>['options'] = [
-  { value: '', label: 'Tất cả' },
+  { value: '', label: 'Mọi mức' },
   ...(Object.keys(DIFFICULTY_LABEL) as QuestionDifficulty[]).map((value) => ({
     value,
     label: DIFFICULTY_LABEL[value],
@@ -75,7 +79,10 @@ export interface BankSearchProps {
   canClear: boolean
 }
 
-/** Ô tìm theo nội dung kèm nút xoá lọc. Nằm ở đầu trang để không chiếm chỗ của danh sách. */
+/**
+ * Ô tìm theo nội dung kèm nút xoá lọc. Nằm ở đầu trang để không chiếm chỗ của danh sách. Nút xoá
+ * lọc chỉ hiện khi đang lọc, không treo một nút mờ chẳng làm được gì.
+ */
 export function BankSearch({ searchText, onSearchChange, onClear, canClear }: BankSearchProps) {
   const searchId = useId()
   return (
@@ -103,12 +110,14 @@ export function BankSearch({ searchText, onSearchChange, onClear, canClear }: Ba
           maxLength={BANK_SEARCH_MAX_LENGTH}
           value={searchText}
           onChange={(event) => onSearchChange(event.target.value)}
-          className="h-11 w-full rounded-control border border-border-strong bg-surface pr-4 pl-12 text-base text-content transition placeholder:text-content-subtle focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none"
+          className="h-12 w-full rounded-full border border-transparent bg-surface-sunken pr-4 pl-12 text-base text-content transition placeholder:text-content-subtle hover:bg-surface-muted focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-100 focus:outline-none"
         />
       </div>
-      <Button variant="ghost" onClick={onClear} disabled={!canClear} className="max-sm:min-h-11">
-        Xoá lọc
-      </Button>
+      {canClear && (
+        <Button variant="ghost" onClick={onClear} className="shrink-0 rounded-full max-sm:min-h-11">
+          Xoá lọc
+        </Button>
+      )}
     </div>
   )
 }
@@ -129,7 +138,7 @@ export function BankFilterPills({
     <div
       role="group"
       aria-label="Bộ lọc ngân hàng câu hỏi"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2"
+      className="flex flex-wrap items-center gap-2"
     >
       <Segmented
         legend="Lĩnh vực"

@@ -194,3 +194,14 @@
     animation-play-state: paused;
   }
 }
+
+/* Thanh cuộn mảnh theo màu thương hiệu, cho vùng cuộn nhỏ nằm trong thẻ. */
+@utility scrollbar-soft {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-200) transparent;
+}
+
+/* Vùng cuộn ngang vẫn vuốt được nhưng không hiện thanh cuộn, như hàng nút lọc trên điện thoại. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
