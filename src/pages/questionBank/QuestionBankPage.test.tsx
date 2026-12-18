@@ -25,16 +25,33 @@ function renderPage() {
   )
 }
 
+const listRows = () =>
+  within(screen.getByRole('list', { name: 'Danh sách câu hỏi' })).getAllByRole('button')
+const reader = () => screen.getByRole('region', { name: 'Câu đang chọn' })
+const domainGroup = () => screen.getByRole('radiogroup', { name: 'Lĩnh vực' })
+const difficultyGroup = () => screen.getByRole('radiogroup', { name: 'Độ khó' })
+
 test('shows a spinner then the items with domain, difficulty and date', async () => {
   vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   renderPage()
   expect(screen.getByRole('status', { name: 'Đang tải ngân hàng câu hỏi' })).toBeInTheDocument()
 
-  expect(await screen.findByText(bankItems[0].content)).toBeInTheDocument()
-  expect(screen.getAllByRole('button', { name: /^Xoá câu:/ })).toHaveLength(4)
-  expect(screen.getByText(bankItems[2].content).closest('div')).toHaveTextContent('Tình huống')
-  expect(screen.getByText(bankItems[2].content).closest('div')).toHaveTextContent('Khó')
-  // không có nút sửa nội dung: API không hỗ trợ
+  await screen.findAllByText(bankItems[0].content)
+  // mỗi câu một dòng trong danh sách; khung đọc mở sẵn câu đầu tiên
+  expect(listRows()).toHaveLength(4)
+  expect(listRows()[0]).toHaveAttribute('aria-current', 'true')
+  expect(reader()).toHaveTextContent(bankItems[0].content)
+  expect(reader()).toHaveTextContent('Kỹ thuật')
+
+  // chọn câu khác thì khung đọc đổi theo, kèm lĩnh vực, độ khó, ngày lưu
+  fireEvent.click(listRows()[2])
+  expect(reader()).toHaveTextContent(bankItems[2].content)
+  expect(reader()).toHaveTextContent('Tình huống')
+  expect(reader()).toHaveTextContent('Khó')
+  expect(reader()).toHaveTextContent(/20 thg 11, 2026/)
+  expect(listRows()[2]).toHaveAttribute('aria-current', 'true')
+  // chỉ câu đang đọc có nút xoá; không có nút sửa vì API không hỗ trợ
+  expect(screen.getAllByRole('button', { name: /^Xoá câu:/ })).toHaveLength(1)
   expect(screen.queryByRole('button', { name: /Sửa/ })).not.toBeInTheDocument()
 })
 
@@ -53,7 +70,7 @@ test('a load error offers a reload and keeps working after it', async () => {
   renderPage()
   expect(await screen.findByRole('alert')).toHaveTextContent('Máy chủ đang gặp sự cố')
   fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }))
-  expect(await screen.findByText(bankItems[0].content)).toBeInTheDocument()
+  expect(await screen.findAllByText(bankItems[0].content)).not.toHaveLength(0)
   expect(list).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
@@ -61,10 +78,10 @@ test('a load error offers a reload and keeps working after it', async () => {
 test('filters by domain and difficulty, sending only chosen values, and clears them', async () => {
   const list = vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   renderPage()
-  await screen.findByText(bankItems[0].content)
+  await screen.findAllByText(bankItems[0].content)
   expect(screen.getByRole('button', { name: 'Xoá lọc' })).toBeDisabled()
 
-  fireEvent.change(screen.getByLabelText('Lĩnh vực'), { target: { value: 'TECHNICAL' } })
+  fireEvent.click(within(domainGroup()).getByRole('radio', { name: 'Kỹ thuật' }))
   await waitFor(() =>
     expect(list).toHaveBeenLastCalledWith(
       1,
@@ -72,7 +89,7 @@ test('filters by domain and difficulty, sending only chosen values, and clears t
       expect.any(Number),
     ),
   )
-  fireEvent.change(screen.getByLabelText('Độ khó'), { target: { value: 'EASY' } })
+  fireEvent.click(within(difficultyGroup()).getByRole('radio', { name: 'Dễ' }))
   await waitFor(() =>
     expect(list).toHaveBeenLastCalledWith(
       1,
@@ -89,13 +106,14 @@ test('filters by domain and difficulty, sending only chosen values, and clears t
       expect.any(Number),
     ),
   )
-  expect(screen.getByLabelText('Lĩnh vực')).toHaveValue('')
+  expect(within(domainGroup()).getByRole('radio', { name: 'Tất cả' })).toBeChecked()
+  expect(within(difficultyGroup()).getByRole('radio', { name: 'Tất cả' })).toBeChecked()
 })
 
 test('searching waits for the user to stop typing', async () => {
   const list = vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   renderPage()
-  await screen.findByText(bankItems[0].content)
+  await screen.findAllByText(bankItems[0].content)
   vi.useFakeTimers()
 
   const box = screen.getByLabelText('Tìm trong nội dung')
@@ -118,8 +136,8 @@ test('a filter with no match says so and offers to clear it', async () => {
     .mockResolvedValueOnce(bankPage())
     .mockResolvedValue(bankPage([]))
   renderPage()
-  await screen.findByText(bankItems[0].content)
-  fireEvent.change(screen.getByLabelText('Lĩnh vực'), { target: { value: 'SITUATIONAL' } })
+  await screen.findAllByText(bankItems[0].content)
+  fireEvent.click(within(domainGroup()).getByRole('radio', { name: 'Tình huống' }))
   expect(await screen.findByText('Không có câu nào khớp bộ lọc')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Bỏ lọc để xem tất cả' })).toBeInTheDocument()
 })
@@ -129,7 +147,7 @@ test('paginates with previous and next and disables the edges', async () => {
     .spyOn(questionBankService, 'list')
     .mockImplementation(async (pageNumber = 1) => bankPage(bankItems, pageNumber, 2))
   renderPage()
-  await screen.findByText(bankItems[0].content)
+  await screen.findAllByText(bankItems[0].content)
   expect(screen.getByText('Trang 1 / 2')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled()
 
@@ -146,9 +164,9 @@ test('delete asks for confirmation first and cancel sends nothing', async () => 
   vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   const remove = vi.spyOn(questionBankService, 'remove').mockResolvedValue()
   renderPage()
-  await screen.findByText(bankItems[0].content)
+  await screen.findAllByText(bankItems[0].content)
 
-  fireEvent.click(screen.getAllByRole('button', { name: /^Xoá câu:/ })[0])
+  fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[0].content}` }))
   const dialog = screen.getByRole('dialog')
   expect(dialog).toHaveTextContent('không khôi phục được')
   expect(dialog).toHaveTextContent(bankItems[0].content)
@@ -161,15 +179,16 @@ test('confirming a delete sends one request even on a double click, then toasts 
   const pending = deferred<void>()
   const remove = vi.spyOn(questionBankService, 'remove').mockReturnValue(pending.promise)
   renderPage()
-  await screen.findByText(bankItems[0].content)
+  await screen.findAllByText(bankItems[0].content)
 
-  fireEvent.click(screen.getAllByRole('button', { name: /^Xoá câu:/ })[1])
+  fireEvent.click(listRows()[1])
+  fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[1].content}` }))
   const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' })
   fireEvent.click(confirm)
   fireEvent.click(confirm)
   expect(remove).toHaveBeenCalledTimes(1)
   expect(remove).toHaveBeenCalledWith(bankItems[1].id)
-  // đang xoá thì khoá luôn nút xoá của các câu khác
+  // đang xoá thì khoá nút xoá, không cho gửi thêm
   for (const button of screen.getAllByRole('button', { name: /^Xoá câu:/ })) {
     expect(button).toBeDisabled()
   }
@@ -186,15 +205,15 @@ test('a failed delete keeps the dialog open with the error so the user can retry
     .mockRejectedValueOnce({ status: 500, message: 'x' })
     .mockResolvedValue()
   renderPage()
-  await screen.findByText(bankItems[0].content)
+  await screen.findAllByText(bankItems[0].content)
 
-  fireEvent.click(screen.getAllByRole('button', { name: /^Xoá câu:/ })[0])
+  fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[0].content}` }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
   expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
     'Máy chủ đang gặp sự cố',
   )
   // danh sách vẫn nguyên
-  expect(screen.getAllByRole('button', { name: /^Xoá câu:/ })).toHaveLength(4)
+  expect(listRows()).toHaveLength(4)
 
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
   await waitFor(() => expect(remove).toHaveBeenCalledTimes(2))

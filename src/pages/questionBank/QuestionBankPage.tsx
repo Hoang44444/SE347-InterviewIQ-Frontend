@@ -1,8 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { BankFilters, BankItemRow, BankPagination } from '@/components/questionBank'
-import { Button, Card, EmptyState, Modal, PageHeader, Spinner, Stack } from '@/components/ui'
+import {
+  BankInvite,
+  BankList,
+  BankListSkeleton,
+  BankPagination,
+  BankReader,
+  BankToolbar,
+} from '@/components/questionBank'
+import { Button, Modal, PageHeader, Stack } from '@/components/ui'
 import { BANK_MAX_ITEMS } from '@/constants/questionBank'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useQuestionBank } from '@/hooks/useQuestionBank'
@@ -20,11 +27,25 @@ export function QuestionBankPage() {
   const { page, filter, items, isLoading, loadError, deletingId } = bank
   const [pendingDelete, setPendingDelete] = useState<BankItem | null>(null)
   const [deleteError, setDeleteError] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const isFiltering = hasActiveBankFilter(filter) || bank.searchText.trim() !== ''
   /** Chưa có câu nào, khác với "trang này rỗng" hay "lọc không ra gì". */
   const isEmptyBank = !isFiltering && items.length === 0 && !page?.hasNext && !page?.hasPrevious
   const isDeleting = deletingId !== null
+  /** Chưa chọn, hoặc câu đã chọn không còn trong trang (đổi lọc, xoá), thì đọc câu đầu tiên. */
+  const selected = items.find((item) => item.id === selectedId) ?? items[0]
+  const selectedIndex = selected ? items.indexOf(selected) : -1
+
+  /** Dưới lg khung đọc nằm trên danh sách, nên chọn xong phải đưa nó vào tầm mắt. */
+  function select(item: BankItem) {
+    setSelectedId(item.id)
+    if (window.matchMedia?.('(min-width: 64rem)').matches === false) {
+      document
+        .getElementById('bank-reader')
+        ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+    }
+  }
 
   function askDelete(item: BankItem) {
     setDeleteError('')
@@ -46,8 +67,9 @@ export function QuestionBankPage() {
   return (
     <Stack gap="lg">
       <PageHeader
+        className="animate-rise-in"
         title="Ngân hàng câu hỏi"
-        description={`Các câu hỏi bạn đã lưu để dùng lại, mới nhất trước. Mỗi người lưu tối đa ${BANK_MAX_ITEMS} câu.`}
+        description={`Các câu hỏi bạn đã lưu, xếp theo lĩnh vực và độ khó, mới nhất trước. Mỗi người lưu tối đa ${BANK_MAX_ITEMS} câu.`}
         actions={
           <Button variant="secondary" onClick={() => navigate(ROUTES.interviews)}>
             Phòng phỏng vấn
@@ -55,17 +77,19 @@ export function QuestionBankPage() {
         }
       />
 
-      <Card>
-        <BankFilters
-          filter={filter}
-          searchText={bank.searchText}
-          onDomainChange={bank.setDomain}
-          onDifficultyChange={bank.setDifficulty}
-          onSearchChange={bank.setSearchText}
-          onClear={bank.clearFilter}
-          canClear={isFiltering}
-        />
-      </Card>
+      {!(isEmptyBank && page) && (
+        <div className="animate-rise-in stagger-1">
+          <BankToolbar
+            filter={filter}
+            searchText={bank.searchText}
+            onDomainChange={bank.setDomain}
+            onDifficultyChange={bank.setDifficulty}
+            onSearchChange={bank.setSearchText}
+            onClear={bank.clearFilter}
+            canClear={isFiltering}
+          />
+        </div>
+      )}
 
       {loadError && (
         <Stack gap="sm">
@@ -79,63 +103,57 @@ export function QuestionBankPage() {
       )}
 
       {isLoading ? (
-        <div
-          role="status"
-          aria-label="Đang tải ngân hàng câu hỏi"
-          className="flex justify-center py-16"
-        >
-          <Spinner size="lg" />
-        </div>
+        <BankListSkeleton />
       ) : (
         <>
-          {!loadError && items.length === 0 && (
-            <EmptyState
-              title={
-                isEmptyBank
-                  ? 'Ngân hàng chưa có câu nào'
-                  : isFiltering
-                    ? 'Không có câu nào khớp bộ lọc'
-                    : 'Trang này không có câu hỏi'
-              }
-              description={
-                isEmptyBank
-                  ? 'Sinh câu hỏi trong một phòng phỏng vấn, rồi bấm "Lưu vào ngân hàng" để dùng lại sau.'
-                  : isFiltering
+          {!loadError && items.length === 0 && isEmptyBank && <BankInvite />}
+
+          {!loadError && items.length === 0 && !isEmptyBank && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-border-strong py-4"
+            >
+              <div>
+                <h2 className="font-semibold text-content">
+                  {isFiltering ? 'Không có câu nào khớp bộ lọc' : 'Trang này không có câu hỏi'}
+                </h2>
+                <p className="text-sm text-content-muted">
+                  {isFiltering
                     ? 'Thử đổi từ khoá hoặc bỏ lọc lĩnh vực, độ khó.'
-                    : 'Chọn trang trước để xem các câu khác.'
-              }
-              action={
-                isEmptyBank ? (
-                  <Button onClick={() => navigate(ROUTES.interviews)}>Tới phòng phỏng vấn</Button>
-                ) : isFiltering ? (
-                  <Button variant="secondary" onClick={bank.clearFilter}>
-                    Bỏ lọc để xem tất cả
-                  </Button>
-                ) : undefined
-              }
-            />
+                    : 'Chọn trang trước để xem các câu khác.'}
+                </p>
+              </div>
+              {isFiltering && (
+                <Button variant="secondary" onClick={bank.clearFilter}>
+                  Bỏ lọc để xem tất cả
+                </Button>
+              )}
+            </div>
           )}
 
-          <Stack gap="sm">
-            {items.map((item) => (
-              <BankItemRow
-                key={item.id}
-                item={item}
-                onDelete={askDelete}
-                isDeleting={deletingId === item.id}
+          {selected && (
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12">
+              <BankReader
+                item={selected}
+                position={selectedIndex + 1}
+                total={items.length}
+                isDeleting={deletingId === selected.id}
                 isDeleteDisabled={isDeleting}
+                onDelete={askDelete}
               />
-            ))}
-          </Stack>
+              <Stack gap="md">
+                <BankList items={items} selectedId={selected.id} onSelect={select} />
+                {page && (page.totalPages > 1 || page.hasPrevious || page.hasNext) && (
+                  <BankPagination
+                    page={page}
+                    disabled={isLoading || !!loadError || isDeleting}
+                    onChange={bank.changePage}
+                  />
+                )}
+              </Stack>
+            </div>
+          )}
         </>
-      )}
-
-      {page && (
-        <BankPagination
-          page={page}
-          disabled={isLoading || !!loadError || isDeleting}
-          onChange={bank.changePage}
-        />
       )}
 
       <Modal
