@@ -9,14 +9,32 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   label?: string
   hint?: string
   error?: string
+  /** Class cho khung bao (nhãn + ô nhập + mô tả), ví dụ flex-1 để ô nhập giãn theo chiều cao còn lại. */
+  fieldClassName?: string
 }
 
-export function Textarea({ label, hint, error, required, className, id, ...rest }: TextareaProps) {
+export function Textarea({
+  label,
+  hint,
+  error,
+  required,
+  className,
+  fieldClassName,
+  id,
+  ...rest
+}: TextareaProps) {
   const autoId = useId()
   const textareaId = id ?? autoId
 
   return (
-    <Field id={textareaId} label={label} hint={hint} error={error} required={required}>
+    <Field
+      id={textareaId}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={fieldClassName}
+    >
       <textarea
         id={textareaId}
         required={required}

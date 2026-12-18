@@ -18,6 +18,7 @@ import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { VerifyRegistrationPage } from '@/pages/auth/VerifyRegistrationPage'
+import { CreateInterviewPage } from '@/pages/interview/CreateInterviewPage'
 import { InterviewListPage } from '@/pages/interview/InterviewListPage'
 import { InterviewRoomPage } from '@/pages/interview/InterviewRoomPage'
 import { InterviewRoomDemoPage } from '@/pages/interview/InterviewRoomDemoPage'
@@ -49,6 +50,7 @@ export function AppRoutes() {
           <Route path={ROUTES.dashboard} element={<DashboardPage />} />
           <Route path={ROUTES.cvs} element={<CvPage />} />
           <Route path={ROUTES.interviews} element={<InterviewListPage />} />
+          <Route path={ROUTES.interviewNew} element={<CreateInterviewPage />} />
           <Route path="/interviews/:id" element={<InterviewRoomPage />} />
           <Route path={ROUTES.history} element={<HistoryPage />} />
           <Route path="/history/:id" element={<HistoryDetailPage />} />

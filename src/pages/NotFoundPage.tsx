@@ -13,7 +13,7 @@ export function NotFoundPage() {
       <p className="text-content-muted">Đường dẫn có thể đã bị đổi hoặc không còn tồn tại.</p>
       <TransitionLink
         to={ROUTES.home}
-        className="mt-2 rounded-control bg-brand-600 px-6 py-3 font-medium text-white transition hover:bg-brand-700"
+        className="mt-2 rounded-control bg-brand-600 px-6 py-3 font-semibold text-white transition hover:bg-brand-500"
       >
         Về trang chủ
       </TransitionLink>

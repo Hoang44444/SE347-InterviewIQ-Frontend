@@ -36,7 +36,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'border border-border bg-surface shadow-card',
+        'border border-border bg-surface',
         RADIUS_CLASS[radius],
         PADDING_CLASS[padding],
         interactive && 'transition hover:border-brand-400 hover:shadow-popover',

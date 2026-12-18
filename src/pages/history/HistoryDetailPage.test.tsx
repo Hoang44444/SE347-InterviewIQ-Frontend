@@ -256,7 +256,8 @@ test('nhận sự kiện SSE answer-scored thì bắn toast và tải kết qu�
   })
 
   expect(await screen.findByText('Hệ thống đang chấm bài')).toBeInTheDocument()
-  expect(openScoringStream).toHaveBeenCalledTimes(1)
+  // Hiệu ứng mở kết nối chạy sau lần render hiện chữ, nên chờ thay vì kiểm tra ngay.
+  await waitFor(() => expect(openScoringStream).toHaveBeenCalledTimes(1))
 
   currentStatus = 'COMPLETED'
   act(() => {

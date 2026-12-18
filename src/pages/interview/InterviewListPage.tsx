@@ -1,38 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { CreateInterviewModal } from '@/components/interview/CreateInterviewModal'
 import {
   DeleteInterviewDialog,
   type DeleteInterviewTarget,
 } from '@/components/interview/DeleteInterviewDialog'
-import { Badge, Button, Card, EmptyState, PageHeader, Spinner, Stack } from '@/components/ui'
-import { isDeletable } from '@/constants/history'
-import { SESSION_STATUS_LABEL, SESSION_STATUS_TONE } from '@/constants/interview'
+import {
+  InterviewListSkeleton,
+  InterviewSessionRow,
+  type InterviewSessionRowProps,
+} from '@/components/interview/InterviewSessionRow'
+import { PracticeBoard } from '@/components/interview/PracticeBoard'
+import { Button, buttonClass, EmptyState, PageHeader, Stack } from '@/components/ui'
+import { STAGE_FILTERS, type StageKey } from '@/constants/interviewStages'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useStartInterviewSession } from '@/hooks/useStartInterviewSession'
-import { useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
 import { interviewService } from '@/services/interviewService'
 import type { ApiError, PageResult } from '@/types/api'
 import type {
-  CreatedInterviewSession,
   InterviewSession,
+  InterviewSessionStatus,
   InterviewRoomLocationState,
 } from '@/types/interview'
-import { formatDate } from '@/utils/format'
 import { isSessionId } from '@/utils/sessionId'
+
+/** Buổi còn việc để làm tiếp: chưa bắt đầu hoặc đang làm dở. Hiện lên đầu danh sách. */
+const WAITING_STATUSES: InterviewSessionStatus[] = ['CREATED', 'IN_PROGRESS']
 
 export function InterviewListPage() {
   useDocumentTitle('Phòng phỏng vấn')
-  const toast = useToast()
   const navigate = useNavigate()
   const [pageNumber, setPageNumber] = useState(1)
   const [page, setPage] = useState<PageResult<InterviewSession> | null>(null)
   const [loadError, setLoadError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
-  const [isModalOpen, setIsModalOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<DeleteInterviewTarget | null>(null)
+  const [filter, setFilter] = useState<StageKey | null>(null)
   const requestRef = useRef(0)
 
   const loadPage = useCallback(() => {
@@ -78,14 +82,8 @@ export function InterviewListPage() {
     }
   }, [loadPage])
 
-  function handleCreated(createdSession: CreatedInterviewSession) {
-    setIsModalOpen(false)
-    toast.success('Đã tạo phòng phỏng vấn', createdSession.title)
-    const state: InterviewRoomLocationState = { createdSession }
-    navigate(ROUTES.interviewRoom(createdSession.publicId), { state })
-  }
-
   function changePage(nextPage: number) {
+    setFilter(null)
     setIsLoading(true)
     setLoadError('')
     setPageNumber(nextPage)
@@ -102,15 +100,84 @@ export function InterviewListPage() {
   }
 
   const items = page?.items ?? []
+  const waiting = items.filter((session) => WAITING_STATUSES.includes(session.status))
+  const finished = items.filter((session) => !WAITING_STATUSES.includes(session.status))
+  const isFirstPage = (page?.currentPage ?? 1) === 1
+  const description =
+    waiting.length > 0
+      ? `${waiting.length} buổi đang chờ bạn${isFirstPage ? '' : ' trên trang này'}. Làm tiếp hoặc tạo buổi mới.`
+      : 'Danh sách các buổi luyện tập của bạn.'
   const isEmptyAccount =
     items.length === 0 && pageNumber === 1 && !page?.hasNext && !page?.hasPrevious
+
+  function rowProps(session: InterviewSession): InterviewSessionRowProps {
+    return {
+      session,
+      isLocked: start.isLocked || !!loadError,
+      canStart: !start.isLocked && !loadError && isSessionId(session.sessionPublicId),
+      isStarting: start.startingId === session.sessionPublicId,
+      onStart: () => void start.start(session),
+      onDelete: () =>
+        setPendingDelete({
+          id: session.sessionPublicId,
+          title: session.title || 'Phòng phỏng vấn',
+        }),
+    }
+  }
+
+  function renderRows(sessions: InterviewSession[]) {
+    return (
+      <ul className="flex flex-col gap-3">
+        {sessions.map((session) => (
+          <InterviewSessionRow key={session.sessionPublicId} {...rowProps(session)} />
+        ))}
+      </ul>
+    )
+  }
+
+  const counts: Record<StageKey, number> = {
+    CREATED: 0,
+    IN_PROGRESS: 0,
+    SUBMITTED: 0,
+    SCORING: 0,
+    COMPLETED: 0,
+    PROBLEM: 0,
+  }
+  for (const { status } of items) {
+    if (status === 'FAILED' || status === 'CANCELLED') counts.PROBLEM += 1
+    else counts[status] += 1
+  }
+  const featured = waiting[0] ? rowProps(waiting[0]) : null
+  const isPaged = !!page && (page.totalPages > 1 || page.hasPrevious || page.hasNext)
+  const matchesFilter = (status: InterviewSessionStatus) =>
+    filter === 'PROBLEM' ? status === 'FAILED' || status === 'CANCELLED' : status === filter
+  // Buổi đầu tiên đang chờ đã nằm trong khối xanh đêm, nên nhóm "Đang chờ bạn" chỉ liệt kê các buổi sau nó.
+  const groups = filter
+    ? [
+        {
+          title: STAGE_FILTERS.find(({ key }) => key === filter)?.label ?? '',
+          total: counts[filter],
+          sessions: items.filter((session) => matchesFilter(session.status)),
+        },
+      ]
+    : [
+        { title: 'Đang chờ bạn', total: waiting.length, sessions: waiting.slice(1) },
+        { title: 'Các buổi khác', total: finished.length, sessions: finished },
+      ].filter((group) => group.sessions.length > 0)
 
   return (
     <Stack gap="lg">
       <PageHeader
         title="Phòng phỏng vấn"
-        description="Danh sách các buổi luyện tập của bạn."
-        actions={<Button onClick={() => setIsModalOpen(true)}>Tạo buổi mới</Button>}
+        description={description}
+        // Tài khoản chưa có buổi nào đã có nút lớn trong khối xanh đêm; đừng để hai nút chính cùng lúc.
+        actions={
+          isEmptyAccount && !isLoading && !loadError ? undefined : (
+            <Link to={ROUTES.interviewNew} className={buttonClass()}>
+              Tạo buổi mới
+            </Link>
+          )
+        }
       />
       {start.error && (
         <p role="alert" className="text-sm text-danger-700">
@@ -138,86 +205,58 @@ export function InterviewListPage() {
         </Stack>
       )}
       {isLoading ? (
-        <div role="status" aria-label="Đang tải danh sách" className="flex justify-center py-16">
-          <Spinner size="lg" />
-        </div>
+        <InterviewListSkeleton />
       ) : (
         <>
-          {!loadError && items.length === 0 && (
+          {!loadError && items.length === 0 && isEmptyAccount && (
+            <section className="animate-rise-in flex flex-col items-start gap-6 rounded-panel bg-brand-600 p-6 text-white md:p-8">
+              <div className="flex max-w-xl flex-col gap-3">
+                <h2 className="text-2xl font-bold tracking-tighter text-balance md:text-3xl">
+                  Chưa có buổi phỏng vấn nào
+                </h2>
+                <p className="text-lg text-white/80">
+                  Chọn một CV, nhận câu hỏi bám theo chính CV đó rồi luyện trả lời trước camera.
+                </p>
+              </div>
+              <Link
+                to={ROUTES.interviewNew}
+                className={buttonClass({
+                  size: 'lg',
+                  className:
+                    'bg-white text-brand-600 hover:bg-white/90 focus-visible:outline-white',
+                })}
+              >
+                Tạo buổi đầu tiên
+              </Link>
+            </section>
+          )}
+          {!loadError && items.length === 0 && !isEmptyAccount && (
             <EmptyState
-              title={
-                isEmptyAccount ? 'Chưa có buổi phỏng vấn nào' : 'Trang này không có buổi phỏng vấn'
-              }
-              description={
-                isEmptyAccount
-                  ? 'Tạo buổi đầu tiên để bắt đầu luyện tập.'
-                  : 'Chọn trang trước để xem các buổi phỏng vấn khác.'
-              }
-              action={
-                isEmptyAccount ? (
-                  <Button onClick={() => setIsModalOpen(true)}>Tạo buổi mới</Button>
-                ) : undefined
-              }
+              title="Trang này không có buổi phỏng vấn"
+              description="Chọn trang trước để xem các buổi phỏng vấn khác."
             />
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {items.map((session) => (
-              <Card key={session.sessionPublicId} className="h-full">
-                <Stack gap="md">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="min-w-0 wrap-anywhere font-semibold text-content">
-                      <Link
-                        to={ROUTES.interviewRoom(session.sessionPublicId)}
-                        className="hover:underline focus-visible:outline-brand-600"
-                      >
-                        {session.title || 'Phòng phỏng vấn'}
-                      </Link>
-                    </h2>
-                    <Badge tone={SESSION_STATUS_TONE[session.status]}>
-                      {SESSION_STATUS_LABEL[session.status]}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-content-subtle">
-                    {session.totalQuestion} câu hỏi &middot; {formatDate(session.createdAt)}
-                  </p>
-                  {(session.status === 'CREATED' || isDeletable(session.status)) && (
-                    <div className="flex items-center gap-2">
-                      {session.status === 'CREATED' && (
-                        <Button
-                          onClick={() => void start.start(session)}
-                          disabled={
-                            start.isLocked || !!loadError || !isSessionId(session.sessionPublicId)
-                          }
-                          isLoading={start.startingId === session.sessionPublicId}
-                        >
-                          Bắt đầu
-                        </Button>
-                      )}
-                      {isDeletable(session.status) && (
-                        <Button
-                          variant="ghost"
-                          className="ml-auto"
-                          aria-label={`Xoá ${session.title || 'Phòng phỏng vấn'}`}
-                          disabled={start.isLocked || !!loadError}
-                          onClick={() =>
-                            setPendingDelete({
-                              id: session.sessionPublicId,
-                              title: session.title || 'Phòng phỏng vấn',
-                            })
-                          }
-                        >
-                          Xoá
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </Stack>
-              </Card>
-            ))}
-          </div>
+          {!loadError && items.length > 0 && (
+            <PracticeBoard
+              featured={featured}
+              counts={counts}
+              filter={filter}
+              onFilter={setFilter}
+              isPaged={isPaged}
+            />
+          )}
+          {groups.map((group) => (
+            <section key={group.title} className="flex flex-col gap-3">
+              <h2 className="text-xl font-bold tracking-tight text-content">
+                {group.title}{' '}
+                <span className="font-medium text-content-subtle tabular-nums">{group.total}</span>
+              </h2>
+              {renderRows(group.sessions)}
+            </section>
+          ))}
         </>
       )}
-      {page && (
+      {page && (page.totalPages > 1 || page.hasPrevious || page.hasNext) && (
         <nav
           aria-label="Phân trang buổi phỏng vấn"
           className="flex flex-wrap items-center justify-between gap-3"
@@ -248,9 +287,6 @@ export function InterviewListPage() {
         onClose={() => setPendingDelete(null)}
         onSettled={refreshAfterDelete}
       />
-      {isModalOpen && (
-        <CreateInterviewModal onClose={() => setIsModalOpen(false)} onCreated={handleCreated} />
-      )}
     </Stack>
   )
 }
