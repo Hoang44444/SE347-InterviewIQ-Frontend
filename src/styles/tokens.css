@@ -133,6 +133,8 @@
   --animate-menu-out: menu-out 0.12s var(--ease-in-quick) both;
   /* Nội dung nổi lên. Ghép với stagger-1, stagger-2... để xếp lượt. */
   --animate-rise-in: rise-in 0.6s var(--ease-out-soft) both;
+  /* Dấu tick nảy ra khi một bước hoàn thành (trang tạo phòng và vé phòng). */
+  --animate-pop-in: scale-in 0.35s var(--ease-spring) both;
   /* Đổi câu hỏi ở ngân hàng: câu mới trượt vào, câu cũ trượt ra, cùng một hướng (next: đi lên). */
   --animate-swap-in-next: swap-in-next 0.4s var(--ease-out-soft) both;
   --animate-swap-in-prev: swap-in-prev 0.4s var(--ease-out-soft) both;
