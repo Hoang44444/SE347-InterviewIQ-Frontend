@@ -9,7 +9,7 @@ import { cn } from '@/utils/cn'
  *  - link      : trông như một đường dẫn, không có nền
  */
 const VARIANT_CLASS = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600',
+  primary: 'bg-brand-600 text-white hover:bg-brand-500 focus-visible:outline-brand-600',
   secondary:
     'bg-surface text-content ring-1 ring-border-strong hover:bg-surface-muted focus-visible:outline-brand-600',
   ghost: 'text-content-muted hover:bg-surface-sunken focus-visible:outline-brand-600',

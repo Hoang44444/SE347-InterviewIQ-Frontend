@@ -14,6 +14,7 @@ import {
   TransitionLink,
 } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useAutoScrollIntoView } from '@/hooks/useAutoScrollIntoView'
 import { useDashboardStats } from '@/hooks/useDashboardStats'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useHistoryInsight } from '@/hooks/useHistoryInsight'
@@ -48,6 +49,8 @@ export function DashboardPage() {
 
   const isFiltered = hasActiveDateRange(range)
   const hasScores = stats !== null && stats.completedSessions > 0
+  // Biểu đồ là thứ đáng xem nhất: vào trang là lướt thẳng tới, không bắt cuộn tìm.
+  const chartsRef = useAutoScrollIntoView<HTMLDivElement>(hasScores)
 
   return (
     <Stack gap="lg">
@@ -123,7 +126,8 @@ export function DashboardPage() {
 
       {stats && hasScores && (
         // items-start: card so sánh cao hơn, không để nó kéo card xu hướng cao theo
-        <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+        // scroll-mt-24: chừa chỗ cho navbar dính đầu trang khi lướt tới
+        <div ref={chartsRef} className="grid scroll-mt-24 gap-4 lg:grid-cols-3 lg:items-start">
           <Card className="flex flex-col gap-4 lg:col-span-2">
             <div>
               <h2 className="font-semibold text-content">Xu hướng điểm</h2>

@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient'
 
+import { AI_REQUEST_TIMEOUT } from '@/constants'
 import type { ApiError, ApiSuccessResponse } from '@/types/api'
 import type {
   DashboardDateRange,
@@ -84,11 +85,15 @@ export const dashboardService = {
 
   /**
    * Tạo hoặc cập nhật nhận xét. Lịch sử không đổi thì backend trả lại bản cũ
-   * ngay; có buổi mới thì backend gọi AI đồng bộ nên request có thể mất vài giây.
+   * ngay; có buổi mới thì backend gọi AI đồng bộ nên request có thể mất từ vài
+   * giây tới hơn nửa phút, vượt mức chờ mặc định của apiClient.
    */
   async refreshInsight(): Promise<HistoryInsightState> {
-    const { data } =
-      await apiClient.post<ApiSuccessResponse<HistoryInsightState>>('/interviews/insight')
+    const { data } = await apiClient.post<ApiSuccessResponse<HistoryInsightState>>(
+      '/interviews/insight',
+      undefined,
+      { timeout: AI_REQUEST_TIMEOUT },
+    )
     return data.data
   },
 }
