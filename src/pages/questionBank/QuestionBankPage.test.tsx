@@ -204,9 +204,10 @@ test('delete asks for confirmation first and cancel sends nothing', async () => 
   await screen.findAllByText(bankItems[0].content)
 
   fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[0].content}` }))
-  const dialog = screen.getByRole('dialog')
+  const dialog = screen.getByRole('alertdialog')
   expect(dialog).toHaveTextContent('không khôi phục được')
-  expect(dialog).toHaveTextContent(bankItems[0].content)
+  // hộp xác nhận chỉ hỏi, không chép lại cả câu hỏi
+  expect(dialog).not.toHaveTextContent(bankItems[0].content)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Huỷ' }))
   expect(remove).not.toHaveBeenCalled()
 })
@@ -220,7 +221,9 @@ test('confirming a delete sends one request even on a double click, then toasts 
 
   fireEvent.click(listRows()[1])
   fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[1].content}` }))
-  const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' })
+  const confirm = within(screen.getByRole('alertdialog')).getByRole('button', {
+    name: 'Xoá câu hỏi',
+  })
   fireEvent.click(confirm)
   fireEvent.click(confirm)
   expect(remove).toHaveBeenCalledTimes(1)
@@ -231,7 +234,11 @@ test('confirming a delete sends one request even on a double click, then toasts 
   }
 
   await act(async () => pending.resolve())
-  expect(await screen.findByText('Đã xoá khỏi ngân hàng')).toBeInTheDocument()
+  const toast = (await screen.findByText('Đã xoá câu hỏi khỏi ngân hàng')).closest(
+    '[role="status"]',
+  )
+  // toast ngắn gọn: không kèm nội dung câu vừa xoá
+  expect(toast).not.toHaveTextContent(bankItems[1].content)
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
 })
 
@@ -245,14 +252,18 @@ test('a failed delete keeps the dialog open with the error so the user can retry
   await screen.findAllByText(bankItems[0].content)
 
   fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[0].content}` }))
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
-  expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
+  fireEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xoá câu hỏi' }),
+  )
+  expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toHaveTextContent(
     'Máy chủ đang gặp sự cố',
   )
   // danh sách vẫn nguyên
   expect(listRows()).toHaveLength(4)
 
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
+  fireEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xoá câu hỏi' }),
+  )
   await waitFor(() => expect(remove).toHaveBeenCalledTimes(2))
 })
 
@@ -284,6 +295,8 @@ test('arrow keys and j/k change the question, but not while typing in the search
   vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   renderPage()
   await screen.findAllByText(bankItems[0].content)
+  // Chờ effect gắn lại bộ nghe phím theo danh sách vừa tải, rồi mới bấm.
+  await act(async () => {})
 
   fireEvent.keyDown(window, { key: 'ArrowDown' })
   expect(reader()).toHaveTextContent('Câu 2 / 4')

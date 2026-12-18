@@ -10,7 +10,7 @@ import {
   BankFilterPills,
   BankSearch,
 } from '@/components/questionBank'
-import { Button, Modal, PageHeader, Stack } from '@/components/ui'
+import { Button, DeleteConfirmDialog, PageHeader, Stack } from '@/components/ui'
 import { BANK_MAX_ITEMS } from '@/constants/questionBank'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useQuestionBank } from '@/hooks/useQuestionBank'
@@ -74,7 +74,10 @@ export function QuestionBankPage() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
       if (pendingDelete) return
       const target = event.target
-      if (target instanceof Element && target.closest('input, textarea, select, [role="dialog"]')) {
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, select, [role="dialog"], [role="alertdialog"]')
+      ) {
         return
       }
       const delta = ['ArrowDown', 'ArrowRight', 'j'].includes(event.key)
@@ -95,16 +98,13 @@ export function QuestionBankPage() {
     setPendingDelete(item)
   }
 
+  /** Trả true khi đã xoá, để hộp xác nhận diễn cảnh thùng rác rồi mới đóng. */
   async function confirmDelete() {
-    if (!pendingDelete) return
+    if (!pendingDelete) return false
+    setDeleteError('')
     const result = await bank.remove(pendingDelete)
-    if (!result) return
-    if (result.ok) {
-      toast.success('Đã xoá khỏi ngân hàng', pendingDelete.content)
-      setPendingDelete(null)
-    } else {
-      setDeleteError(result.error.message)
-    }
+    if (result && !result.ok) setDeleteError(result.error.message)
+    return result?.ok ?? false
   }
 
   const pills = (
@@ -204,38 +204,24 @@ export function QuestionBankPage() {
         </div>
       )}
 
-      <Modal
+      <DeleteConfirmDialog
         open={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
         title="Xoá câu hỏi khỏi ngân hàng?"
-        size="sm"
-        dismissible={!isDeleting}
-        footer={
+        description={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => setPendingDelete(null)}
-              disabled={isDeleting}
-            >
-              Huỷ
-            </Button>
-            <Button variant="danger" onClick={() => void confirmDelete()} isLoading={isDeleting}>
-              Xoá câu hỏi
-            </Button>
+            <p>Câu này bị xoá khỏi ngân hàng và không khôi phục được.</p>
+            <p>Các phiên đã dùng câu này vẫn giữ nguyên câu hỏi của mình.</p>
           </>
         }
-      >
-        <div className="flex flex-col gap-3 text-sm text-content-muted">
-          <p className="wrap-anywhere font-medium text-content">{pendingDelete?.content}</p>
-          <p>Câu này bị xoá khỏi ngân hàng và không khôi phục được.</p>
-          <p>Các phiên đã dùng câu này vẫn giữ nguyên câu hỏi của mình.</p>
-          {deleteError && (
-            <p role="alert" className="rounded-control bg-danger-50 px-3 py-2 text-danger-700">
-              {deleteError}
-            </p>
-          )}
-        </div>
-      </Modal>
+        confirmLabel="Xoá câu hỏi"
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onDeleted={() => {
+          toast.success('Đã xoá câu hỏi khỏi ngân hàng')
+          setPendingDelete(null)
+        }}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

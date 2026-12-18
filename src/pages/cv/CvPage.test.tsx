@@ -389,7 +389,7 @@ test('deleting: asks first, then removes the CV and opens the next one', async (
 
   fireEvent.click(screen.getByRole('button', { name: 'Xoá' }))
 
-  const dialog = await screen.findByRole('dialog', { name: 'Xoá CV này?' })
+  const dialog = await screen.findByRole('alertdialog', { name: 'Xoá CV này?' })
   expect(remove).not.toHaveBeenCalled()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá CV' }))
 
@@ -406,10 +406,10 @@ test('deleting: cancel keeps the CV and never calls the API', async () => {
   await screen.findByRole('heading', { name: 'cv-chinh.pdf' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Xoá' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Xoá CV này?' })
+  const dialog = await screen.findByRole('alertdialog', { name: 'Xoá CV này?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Huỷ' }))
 
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   expect(remove).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { name: 'cv-chinh.pdf' })).toBeInTheDocument()
 })
@@ -424,7 +424,7 @@ test('deleting: a failure is shown in the dialog and the CV stays', async () => 
   await screen.findByRole('heading', { name: 'cv-chinh.pdf' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Xoá' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Xoá CV này?' })
+  const dialog = await screen.findByRole('alertdialog', { name: 'Xoá CV này?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá CV' }))
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('Failed to delete the CV file')
@@ -438,7 +438,7 @@ test('deleting: a CV the server no longer has just disappears (404)', async () =
   await screen.findByRole('heading', { name: 'cv-chinh.pdf' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Xoá' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Xoá CV này?' })
+  const dialog = await screen.findByRole('alertdialog', { name: 'Xoá CV này?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá CV' }))
 
   expect(await screen.findByText('Bạn chưa có CV nào')).toBeInTheDocument()

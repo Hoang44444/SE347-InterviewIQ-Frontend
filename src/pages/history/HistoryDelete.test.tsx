@@ -56,7 +56,7 @@ function renderPage() {
 /** Mở hộp xác nhận của một dòng rồi trả về chính hộp đó. */
 async function askDelete(title: string) {
   fireEvent.click(await screen.findByRole('button', { name: `Xoá ${title}` }))
-  return screen.getByRole('dialog', { name: 'Xoá buổi phỏng vấn?' })
+  return screen.getByRole('alertdialog', { name: 'Xoá buổi phỏng vấn?' })
 }
 
 function confirm(dialog: HTMLElement) {
@@ -89,7 +89,8 @@ test('bấm Huỷ thì không gửi request xoá', async () => {
   const dialog = await askDelete('Buổi A')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Huỷ' }))
 
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  // hộp lặn xuống rồi mới đóng
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   expect(requests.map((r) => r.method)).toEqual(['get'])
 })
 
@@ -113,7 +114,7 @@ test('xác nhận xoá thì gửi một DELETE rồi tải lại danh sách', as
   expect(await screen.findByText('Đã xoá buổi phỏng vấn')).toBeInTheDocument()
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Buổi A' })).toBeNull())
   expect(await screen.findByRole('heading', { name: 'Buổi B' })).toBeInTheDocument()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   expect(requests.map((r) => r.method)).toEqual(['get', 'delete', 'get'])
   expect(requests[1].url).toBe(`/interviews/${encodeURIComponent('id-Buổi A')}`)
 })
@@ -152,7 +153,7 @@ test.each([
   confirm(await askDelete('Buổi A'))
 
   expect(await screen.findByText(message)).toBeInTheDocument()
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   await waitFor(() => expect(requests.map((r) => r.method)).toEqual(['get', 'delete', 'get']))
 })
 

@@ -36,7 +36,7 @@ test('xoá phòng từ thẻ: gửi DELETE theo sessionPublicId rồi tải lạ
   renderPage()
 
   fireEvent.click(await screen.findByRole('button', { name: 'Xoá Phòng A' }))
-  const dialog = screen.getByRole('dialog', { name: 'Xoá buổi phỏng vấn?' })
+  const dialog = screen.getByRole('alertdialog', { name: 'Xoá buổi phỏng vấn?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá buổi' }))
 
   expect(await screen.findByText('Chưa có buổi phỏng vấn nào')).toBeInTheDocument()
