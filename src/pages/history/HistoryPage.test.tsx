@@ -104,7 +104,9 @@ test('mỗi buổi dẫn tới đích khớp trạng thái của nó', async () 
     `/interviews/${created.id}`,
   )
 
-  expect(screen.getByText('7,5')).toBeInTheDocument()
+  // Điểm nằm ở dòng của buổi đã chấm (bản đồ tiến bộ phía trên cũng nhắc lại, nên tìm theo dòng).
+  const scoredRow = screen.getByRole('heading', { name: completed.title }).closest('tr')!
+  expect(scoredRow).toHaveTextContent('7,5')
   // Buổi chưa nộp: không có điểm và không có thời lượng, cả hai là dấu gạch.
   expect(screen.getAllByText('—')).toHaveLength(2)
 })
@@ -115,7 +117,7 @@ test('mỗi buổi dẫn tới đích khớp trạng thái của nó', async () 
  */
 test('khoảng ngày đảo chiều: lỗi hiện cạnh ô nhập và không gọi thêm request', async () => {
   const calls = setup(() => [completed])
-  await screen.findByText('Backend Intern - NestJS')
+  await screen.findByRole('heading', { name: 'Backend Intern - NestJS' })
 
   fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-10-31' } })
   await waitFor(() => expect(calls).toHaveLength(2))
@@ -125,13 +127,13 @@ test('khoảng ngày đảo chiều: lỗi hiện cạnh ô nhập và không g�
   expect(await screen.findByText('"Từ ngày" phải trước hoặc bằng "Đến ngày"')).toBeInTheDocument()
   expect(screen.queryByText(/Chưa tải được lịch sử/)).not.toBeInTheDocument()
   // Danh sách cũ còn đó để người dùng sửa lại mốc ngày, và không có request thứ ba.
-  expect(screen.getByText('Backend Intern - NestJS')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Backend Intern - NestJS' })).toBeInTheDocument()
   expect(calls).toHaveLength(2)
 })
 
 test('lọc trạng thái gửi đúng enum và báo rõ khi không có kết quả', async () => {
   const calls = setup((params) => (params.status === 'FAILED' ? [] : [completed]))
-  await screen.findByText('Backend Intern - NestJS')
+  await screen.findByRole('heading', { name: 'Backend Intern - NestJS' })
 
   fireEvent.change(screen.getByLabelText('Trạng thái'), { target: { value: 'FAILED' } })
 
@@ -140,7 +142,9 @@ test('lọc trạng thái gửi đúng enum và báo rõ khi không có kết qu
 
   fireEvent.click(screen.getByRole('button', { name: 'Bỏ lọc để xem tất cả' }))
 
-  expect(await screen.findByText('Backend Intern - NestJS')).toBeInTheDocument()
+  expect(
+    await screen.findByRole('heading', { name: 'Backend Intern - NestJS' }),
+  ).toBeInTheDocument()
   expect(calls[2]).toEqual({ pageNumber: 1, pageSize: HISTORY_PAGE_SIZE })
 })
 

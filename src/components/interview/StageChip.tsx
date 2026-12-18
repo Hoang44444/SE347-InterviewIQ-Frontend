@@ -36,7 +36,7 @@ export function StageChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-3 rounded-full py-1.5 pr-4 pl-3 text-sm font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-2 rounded-full sm:gap-3 py-1.5 pr-4 pl-3 text-sm font-semibold whitespace-nowrap',
         onInk ? 'bg-white/10 text-white' : TONE[status],
         className,
       )}
@@ -50,7 +50,7 @@ export function StageChip({
               style={{ animationDelay: `${index * 70}ms` }}
               className={cn(
                 'animate-bar-grow h-2 origin-left rounded-full bg-current',
-                index === current ? 'w-8' : 'w-3',
+                index === current ? 'w-5 sm:w-8' : 'w-2 sm:w-3',
                 !isReached && 'opacity-25',
               )}
             />

@@ -1,12 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { HistoryFilters, HistoryRow } from '@/components/history'
+import {
+  HISTORY_COLUMNS,
+  HistoryFilters,
+  HistoryListSkeleton,
+  HistoryRow,
+  ProgressMap,
+} from '@/components/history'
+import { deltaById, groupByMonth } from '@/components/history/historyStats'
 import {
   DeleteInterviewDialog,
   type DeleteInterviewTarget,
 } from '@/components/interview/DeleteInterviewDialog'
-import { Button, EmptyState, PageHeader, Spinner, Stack } from '@/components/ui'
+import { Button, EmptyState, PageHeader, Stack } from '@/components/ui'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useInterviewHistory } from '@/hooks/useInterviewHistory'
 import { ROUTES } from '@/routes/paths'
@@ -25,6 +32,18 @@ export function HistoryPage() {
   /** Tài khoản chưa có buổi nào, khác với "trang này rỗng" hay "lọc không ra gì". */
   const isEmptyAccount = !isFiltering && items.length === 0 && !page?.hasNext && !page?.hasPrevious
 
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const groups = groupByMonth(items)
+  const deltas = deltaById(items)
+
+  /** Chọn một chấm trên bản đồ thì bảng cuộn tới dòng của buổi đó. */
+  function selectRow(id: string) {
+    setSelectedId(id)
+    document
+      .getElementById(`history-row-${id}`)
+      ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }
+
   return (
     <Stack gap="lg">
       <PageHeader
@@ -36,6 +55,15 @@ export function HistoryPage() {
           </Button>
         }
       />
+
+      {!isLoading && items.length > 0 && (
+        <ProgressMap
+          items={items}
+          isPaged={!!page && (page.totalPages > 1 || page.hasPrevious || page.hasNext)}
+          selectedId={selectedId}
+          onSelect={selectRow}
+        />
+      )}
 
       <HistoryFilters
         filter={filter}
@@ -58,9 +86,7 @@ export function HistoryPage() {
       )}
 
       {isLoading ? (
-        <div role="status" aria-label="Đang tải lịch sử" className="flex justify-center py-16">
-          <Spinner size="lg" />
-        </div>
+        <HistoryListSkeleton />
       ) : (
         <>
           {!loadError && items.length === 0 && (
@@ -91,11 +117,61 @@ export function HistoryPage() {
             />
           )}
 
-          <Stack gap="sm">
-            {items.map((item) => (
-              <HistoryRow key={item.id} item={item} onDelete={setPendingDelete} />
-            ))}
-          </Stack>
+          {items.length > 0 && (
+            <table className="w-full table-fixed border-collapse text-left max-md:block">
+              <colgroup className="max-md:hidden">
+                {HISTORY_COLUMNS.map((width, index) => (
+                  <col key={index} className={width} />
+                ))}
+              </colgroup>
+              <thead className="max-md:sr-only">
+                <tr className="border-b border-border-strong text-sm text-content-muted">
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Ngày
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Buổi phỏng vấn
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Điểm
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Trạng thái
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    <span className="sr-only">Hành động</span>
+                  </th>
+                </tr>
+              </thead>
+              {groups.map((group) => (
+                <tbody key={group.key} className="max-md:block">
+                  <tr className="max-md:block">
+                    <th
+                      scope="colgroup"
+                      colSpan={5}
+                      className="px-4 pt-8 pb-3 text-left max-md:block max-md:px-2"
+                    >
+                      <h2 className="text-xl font-bold tracking-tight text-content">
+                        {group.label}{' '}
+                        <span className="font-medium text-content-subtle tabular-nums">
+                          {group.items.length}
+                        </span>
+                      </h2>
+                    </th>
+                  </tr>
+                  {group.items.map((item) => (
+                    <HistoryRow
+                      key={item.id}
+                      item={item}
+                      delta={deltas.get(item.id)}
+                      isSelected={item.id === selectedId}
+                      onDelete={setPendingDelete}
+                    />
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          )}
         </>
       )}
 
