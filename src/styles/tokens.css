@@ -96,8 +96,6 @@
   --shadow-card: 0 1px 3px 0 oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08);
   --shadow-popover: 0 10px 25px -5px oklch(0 0 0 / 0.12), 0 8px 10px -6px oklch(0 0 0 / 0.08);
   --shadow-modal: 0 25px 50px -12px oklch(0 0 0 / 0.25);
-  /* Tờ giấy nổi trên nền đêm: tờ form ở các màn xác thực (DESIGN.md, mục Sheet). */
-  --shadow-sheet: 0 2.5rem 5rem -1.5rem oklch(0.1 0.06 262 / 0.8);
 
   /* ---------- CHIỀU RỘNG KHUNG NỘI DUNG ---------- */
   --container-page: 72rem; /* max-w-page cho vùng nội dung chính */
