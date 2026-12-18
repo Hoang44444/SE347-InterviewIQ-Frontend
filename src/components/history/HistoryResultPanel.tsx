@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 
-import { ScoringResultView } from '@/components/scoring'
+import { ResultSummary } from './ResultSummary'
+
 import { Button, Card, Spinner, Stack } from '@/components/ui'
 import type { InterviewSessionStatus } from '@/types/interview'
 import type { SessionResult } from '@/types/scoring'
@@ -48,7 +49,8 @@ export interface HistoryResultPanelProps {
 }
 
 /**
- * Khối điểm và nhận xét của trang chi tiết.
+ * Dải điểm của trang chi tiết: điểm tổng và ba tiêu chí khi đã chấm xong, còn lại là lời nhắc
+ * đúng với trạng thái của buổi (đang chấm, thất bại, huỷ...). Nhận xét chi tiết nằm ở tab riêng.
  *
  * API lịch sử chừa sẵn hai field score/summary nhưng hiện luôn trả null, nên
  * trang gọi riêng endpoint của Scoring module và truyền kết quả vào đây. Khi
@@ -63,16 +65,16 @@ export function HistoryResultPanel({
   roomTo,
 }: HistoryResultPanelProps) {
   return (
-    <Card padding="lg">
+    <Card padding="lg" className="animate-rise-in">
       <Stack gap="lg">
-        <h2 className="font-semibold text-content">Điểm và nhận xét</h2>
+        <h2 className="sr-only">Điểm</h2>
 
         {isLoading ? (
           <div role="status" aria-label="Đang tải kết quả" className="flex justify-center py-8">
             <Spinner size="lg" />
           </div>
         ) : result ? (
-          <ScoringResultView result={result} />
+          <ResultSummary scores={result.scores} />
         ) : loadError ? (
           <Stack gap="sm">
             <p

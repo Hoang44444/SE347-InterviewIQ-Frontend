@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import { HistoryQuestionPanel, type HistoryQuestionPanelProps } from './HistoryQuestionPanel'
@@ -43,13 +43,12 @@ function setup(overrides: Partial<HistoryQuestionPanelProps> = {}) {
   return { onRetry }
 }
 
-test('hiện câu hỏi, video, transcript và thời lượng của câu đã trả lời', () => {
+test('hiện câu đầu tiên với video, transcript, thời lượng và nhãn phân loại', () => {
   setup({ questions: [answered, unanswered] })
 
-  expect(screen.getByText('Câu hỏi và câu trả lời')).toBeInTheDocument()
-  expect(screen.getByText('2 câu')).toBeInTheDocument()
-
-  expect(screen.getByText('Giải thích event loop trong Node.js.')).toBeInTheDocument()
+  expect(
+    screen.getByRole('heading', { name: 'Giải thích event loop trong Node.js.' }),
+  ).toBeInTheDocument()
   expect(screen.getByText('Event loop xử lý callback theo từng pha.')).toBeInTheDocument()
   expect(screen.getByLabelText('Video câu trả lời 1')).toHaveAttribute(
     'src',
@@ -62,31 +61,111 @@ test('hiện câu hỏi, video, transcript và thời lượng của câu đã t
   expect(screen.getByText('Khó')).toBeInTheDocument()
 })
 
-test('câu đầu mở sẵn, các câu sau đóng lại để màn hình không quá dài', () => {
+test('danh sách có đủ các câu và chỉ câu đang chọn được đánh dấu', () => {
   setup({ questions: [answered, unanswered] })
 
-  const items = screen.getAllByRole('group')
-  expect(items[0]).toHaveAttribute('open')
-  expect(items[1]).not.toHaveAttribute('open')
+  const rows = within(screen.getByRole('list', { name: 'Danh sách 2 câu hỏi' })).getAllByRole(
+    'button',
+  )
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toHaveAttribute('aria-current', 'true')
+  expect(rows[1]).not.toHaveAttribute('aria-current')
+})
+
+test('bấm một câu trong danh sách thì chuyển sang câu đó', () => {
+  setup({ questions: [answered, unanswered] })
+
+  fireEvent.click(screen.getByRole('button', { name: /Câu 2/ }))
+
+  expect(
+    screen.getByRole('heading', { name: 'Kể về một lần bạn xử lý sự cố production.' }),
+  ).toBeInTheDocument()
+  expect(screen.queryByLabelText('Video câu trả lời 1')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Câu 2/ })).toHaveAttribute('aria-current', 'true')
+})
+
+test('phím j/k và mũi tên trong danh sách đổi câu, không vượt quá hai đầu', () => {
+  setup({ questions: [answered, unanswered] })
+  const firstRow = screen.getByRole('button', { name: /Câu 1/ })
+
+  fireEvent.keyDown(firstRow, { key: 'ArrowDown' })
+  expect(screen.getByRole('button', { name: /Câu 2/ })).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByRole('button', { name: /Câu 2/ })).toHaveFocus()
+
+  fireEvent.keyDown(screen.getByRole('button', { name: /Câu 2/ }), { key: 'ArrowDown' })
+  expect(screen.getByRole('button', { name: /Câu 2/ })).toHaveAttribute('aria-current', 'true')
+
+  fireEvent.keyDown(screen.getByRole('article'), { key: 'k' })
+  expect(screen.getByRole('button', { name: /Câu 1/ })).toHaveAttribute('aria-current', 'true')
+})
+
+test('phím tắt không cướp phím của trình phát video', () => {
+  setup({ questions: [answered, unanswered] })
+
+  fireEvent.keyDown(screen.getByLabelText('Video câu trả lời 1'), { key: 'j' })
+
+  expect(screen.getByRole('button', { name: /Câu 1/ })).toHaveAttribute('aria-current', 'true')
+})
+
+test('hiện biểu cảm của đúng câu đang xem, khớp theo id câu hỏi', () => {
+  setup({
+    questions: [answered, unanswered],
+    emotions: [
+      {
+        questionPublicId: 'q-1',
+        orderIndex: 1,
+        domain: 'TECHNICAL',
+        difficulty: 'HARD',
+        durationSeconds: 125,
+        emotionSummary: { dominant: 'neutral', distribution: { neutral: 0.75, happy: 0.25 } },
+      },
+    ],
+  })
+
+  expect(screen.getByText('Bình thản 75%')).toBeInTheDocument()
+  expect(screen.getByText('Vui vẻ 25%')).toBeInTheDocument()
+})
+
+test('có kết quả chấm nhưng câu không có dữ liệu biểu cảm thì nói rõ', () => {
+  setup({
+    emotions: [
+      {
+        questionPublicId: 'q-1',
+        orderIndex: 1,
+        domain: 'TECHNICAL',
+        difficulty: 'HARD',
+        durationSeconds: 125,
+        emotionSummary: null,
+      },
+    ],
+  })
+
+  expect(screen.getByText('Câu này không có dữ liệu biểu cảm.')).toBeInTheDocument()
+})
+
+test('chưa có kết quả chấm thì không dựng khối biểu cảm', () => {
+  setup()
+
+  expect(screen.queryByText('Biểu cảm khi trả lời')).not.toBeInTheDocument()
 })
 
 test('buổi đang chấm thì nói rõ điểm chưa có nhưng bản ghi đã nằm đây', () => {
   setup({ status: 'SCORING' })
 
-  expect(screen.getByText(/Hệ thống đang chấm bài/)).toBeInTheDocument()
+  expect(screen.getByText(/Video và transcript đã lưu xem được ngay bây giờ/)).toBeInTheDocument()
   expect(screen.getByLabelText('Video câu trả lời 1')).toBeInTheDocument()
 })
 
 test('buổi đã chấm xong thì không còn lời nhắc đang chấm', () => {
   setup()
 
-  expect(screen.queryByText(/Hệ thống đang chấm bài/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Video và transcript đã lưu xem được/)).not.toBeInTheDocument()
 })
 
 test('câu chưa trả lời của buổi đang diễn ra nói là chưa trả lời', () => {
   setup({ status: 'IN_PROGRESS', questions: [unanswered] })
 
-  expect(screen.getByText('Chưa có câu trả lời')).toBeInTheDocument()
+  expect(screen.getByText('Chưa trả lời')).toBeInTheDocument()
   expect(screen.getByText('Bạn chưa trả lời câu này.')).toBeInTheDocument()
 })
 
