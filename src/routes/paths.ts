@@ -8,6 +8,7 @@ export const ROUTES = {
   dashboard: '/dashboard',
   cvs: '/cvs',
   interviews: '/interviews',
+  interviewNew: '/interviews/new',
   history: '/history',
   questionBank: '/question-bank',
   historyDetail: (id: string) => `/history/${id}`,

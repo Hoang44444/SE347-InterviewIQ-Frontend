@@ -528,7 +528,7 @@ export function InterviewRoom({
                     ? 'running'
                     : 'waiting'
             }
-            className="mx-auto mb-6 max-w-lg"
+            className="mb-6 max-w-lg"
           />
           <Stack gap="md">
             {isSubmitting && <p role="status">Đang nộp bài phỏng vấn</p>}
@@ -607,106 +607,115 @@ export function InterviewRoom({
             )}
           </Stack>
         </Card>
-        <Card radius="panel" padding="xl">
-          <dl className="grid gap-6 sm:grid-cols-3">
-            <div>
-              <dt className="text-sm text-content-subtle">Đã trả lời</dt>
-              <dd className="mt-1 text-2xl font-semibold text-content">
-                {answeredIds.size}/{questions.length}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-content-subtle">Tổng thời gian</dt>
-              <dd className="mt-1 text-2xl font-semibold text-content tabular-nums">
-                {formatDuration(sessionTiming?.durationSeconds ?? 0)}
-              </dd>
-            </div>
-            {interview.position && (
-              <div>
-                <dt className="text-sm text-content-subtle">Vị trí</dt>
-                <dd className="mt-1 text-2xl font-semibold text-content">{interview.position}</dd>
-              </div>
-            )}
-          </dl>
-
-          <Stack direction="row" gap="sm" className="mt-8">
+        <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
+          <Card radius="panel" padding="lg" className="flex flex-col gap-6 lg:sticky lg:top-24">
+            <section aria-label="Tóm tắt buổi phỏng vấn">
+              <dl className="flex flex-col divide-y divide-border">
+                <div className="flex items-baseline justify-between gap-4 pb-4">
+                  <dt className="text-sm text-content-subtle">Đã trả lời</dt>
+                  <dd className="text-xl font-bold tracking-tight text-content tabular-nums">
+                    {answeredIds.size}/{questions.length}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-4">
+                  <dt className="text-sm text-content-subtle">Tổng thời gian</dt>
+                  <dd className="text-xl font-bold tracking-tight text-content tabular-nums">
+                    {formatDuration(sessionTiming?.durationSeconds ?? 0)}
+                  </dd>
+                </div>
+                {interview.position && (
+                  <div className="flex items-baseline justify-between gap-4 pt-4">
+                    <dt className="text-sm text-content-subtle">Vị trí</dt>
+                    <dd className="text-right font-semibold wrap-anywhere text-content">
+                      {interview.position}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
             {/* Nút phụ: hành động chính của màn này là xem kết quả ở thẻ trên. */}
-            <Link to={ROUTES.interviews} className={buttonClass({ variant: 'secondary' })}>
+            <Link
+              to={ROUTES.interviews}
+              className={buttonClass({ variant: 'secondary', className: 'w-full' })}
+            >
               Về danh sách
             </Link>
-          </Stack>
-        </Card>
-        <Card radius="panel" padding="lg">
+          </Card>
+
           <Stack gap="lg">
-            <h2 className="text-lg font-semibold text-content">Câu trả lời đã nộp</h2>
-            {questions.map((question, index) => {
-              const answer = savedAnswers[question.id]
-              return answer ? (
-                <details
-                  key={question.id}
-                  open={index === 0}
-                  className="group rounded-control border border-border bg-surface-muted px-4 py-3"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
-                    <h3 className="font-medium text-content">
-                      Câu {index + 1}: {question.content}
-                    </h3>
-                    <svg
-                      aria-hidden
-                      viewBox="0 0 20 20"
-                      className="size-4 shrink-0 fill-none stroke-current transition-transform duration-200 group-open:rotate-180 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
-                    >
-                      <path d="M5 8l5 5 5-5" />
-                    </svg>
-                  </summary>
-                  <Stack gap="sm" className="mt-3 animate-menu-in">
-                    {answerDurations[question.id] !== undefined && (
-                      <p className="text-sm text-content-subtle">
-                        Thời gian trả lời: {formatDuration(answerDurations[question.id])}
-                      </p>
-                    )}
-                    <p className="text-sm text-content-subtle">
-                      Thời lượng video: {formatDuration(answer.durationSeconds)}
-                    </p>
-                    <p className="wrap-anywhere whitespace-pre-wrap text-content-muted">
-                      {answer.transcript || 'Transcript rỗng'}
-                    </p>
-                    <video
-                      controls
-                      playsInline
-                      preload="metadata"
-                      src={answer.videoUrl}
-                      aria-label={`Video đã lưu câu ${index + 1}`}
-                      className="aspect-video w-full rounded-control bg-surface-sunken"
-                    />
-                  </Stack>
-                </details>
-              ) : null
-            })}
-          </Stack>
-        </Card>
-        {hasRecordings && (
-          <Card radius="panel" padding="lg">
-            <Stack gap="lg">
-              <h2 className="text-lg font-semibold text-content">Bản ghi trong phòng</h2>
-              <p className="text-sm text-content-muted">
-                Camera và micro đã tắt. Các bản ghi local sẽ mất khi rời phòng; video và transcript
-                đã lưu theo câu trả lời. Bạn có thể tải bản sao xuống.
-              </p>
-              <div className="grid gap-6 sm:grid-cols-2">
+            <Card radius="panel" padding="lg">
+              <Stack gap="lg">
+                <h2 className="text-lg font-semibold text-content">Câu trả lời đã nộp</h2>
                 {questions.map((question, index) => {
-                  const recording = recorder.recordings[question.id]
-                  return recording ? (
-                    <Stack key={question.id} gap="sm">
-                      <p className="text-sm text-content-muted">{question.content}</p>
-                      <RecordingPlayback recording={recording} questionNumber={index + 1} />
-                    </Stack>
+                  const answer = savedAnswers[question.id]
+                  return answer ? (
+                    <details
+                      key={question.id}
+                      open={index === 0}
+                      className="group rounded-control border border-border bg-surface-muted px-4 py-3"
+                    >
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+                        <h3 className="font-medium text-content">
+                          Câu {index + 1}: {question.content}
+                        </h3>
+                        <svg
+                          aria-hidden
+                          viewBox="0 0 20 20"
+                          className="size-4 shrink-0 fill-none stroke-current transition-transform duration-200 group-open:rotate-180 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
+                        >
+                          <path d="M5 8l5 5 5-5" />
+                        </svg>
+                      </summary>
+                      <Stack gap="sm" className="mt-3 animate-menu-in">
+                        {answerDurations[question.id] !== undefined && (
+                          <p className="text-sm text-content-subtle">
+                            Thời gian trả lời: {formatDuration(answerDurations[question.id])}
+                          </p>
+                        )}
+                        <p className="text-sm text-content-subtle">
+                          Thời lượng video: {formatDuration(answer.durationSeconds)}
+                        </p>
+                        <p className="wrap-anywhere whitespace-pre-wrap text-content-muted">
+                          {answer.transcript || 'Transcript rỗng'}
+                        </p>
+                        <video
+                          controls
+                          playsInline
+                          preload="metadata"
+                          src={answer.videoUrl}
+                          aria-label={`Video đã lưu câu ${index + 1}`}
+                          className="aspect-video w-full rounded-control bg-surface-sunken"
+                        />
+                      </Stack>
+                    </details>
                   ) : null
                 })}
-              </div>
-            </Stack>
-          </Card>
-        )}
+              </Stack>
+            </Card>
+            {hasRecordings && (
+              <Card radius="panel" padding="lg">
+                <Stack gap="lg">
+                  <h2 className="text-lg font-semibold text-content">Bản ghi trong phòng</h2>
+                  <p className="text-sm text-content-muted">
+                    Camera và micro đã tắt. Các bản ghi local sẽ mất khi rời phòng; video và
+                    transcript đã lưu theo câu trả lời. Bạn có thể tải bản sao xuống.
+                  </p>
+                  <div className="grid gap-6 sm:grid-cols-2">
+                    {questions.map((question, index) => {
+                      const recording = recorder.recordings[question.id]
+                      return recording ? (
+                        <Stack key={question.id} gap="sm">
+                          <p className="text-sm text-content-muted">{question.content}</p>
+                          <RecordingPlayback recording={recording} questionNumber={index + 1} />
+                        </Stack>
+                      ) : null
+                    })}
+                  </div>
+                </Stack>
+              </Card>
+            )}
+          </Stack>
+        </div>
       </Stack>
     )
   }
@@ -784,6 +793,7 @@ export function InterviewRoom({
     <Stack gap="lg">
       {leaveGuard}
       <PageHeader
+        compact
         title={interview.title}
         description={interview.position}
         actions={
@@ -798,7 +808,7 @@ export function InterviewRoom({
               <p
                 role="timer"
                 aria-label="Tổng thời gian"
-                className="rounded-full bg-surface px-3 py-1 text-lg font-semibold text-content tabular-nums ring-1 ring-border"
+                className="rounded-full bg-surface-sunken px-3 py-1 text-lg font-semibold text-content tabular-nums"
               >
                 {formatDuration(elapsed.sessionSeconds)}
               </p>
@@ -842,7 +852,14 @@ export function InterviewRoom({
       {/* Điện thoại xếp dọc bằng flex để khối câu hỏi dính được suốt chiều dài phòng; từ lg mới là lưới. */}
       <div
         ref={roomRef}
-        className="flex scroll-mt-16 flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start"
+        className={cn(
+          'flex scroll-mt-16 flex-col gap-6 lg:grid lg:items-stretch',
+          // Phòng ghi hình: cột camera rộng đúng bằng khung hình vừa chiều cao màn hình (16:9), cột ghi chú
+          // lấy phần còn lại, nên không còn khoảng trống hai bên camera. Phòng chờ: camera lấy phần còn lại.
+          isStarted
+            ? 'lg:grid-cols-[max(24rem,min(calc((100dvh_-_var(--room-chrome))*16/9),calc(100%_-_23.5rem)))_minmax(0,1fr)]'
+            : 'lg:grid-cols-[minmax(0,1fr)_22rem]',
+        )}
       >
         {!isStarted && camera}
 
@@ -856,7 +873,7 @@ export function InterviewRoom({
             // Điện thoại: câu hỏi dính dưới navbar để vẫn đọc được khi gõ ghi chú ở phía dưới.
             isStarted
               ? 'max-lg:sticky max-lg:top-16 max-lg:z-10 lg:col-span-2 lg:row-start-1'
-              : 'lg:col-start-2 lg:row-start-1',
+              : 'lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col',
           )}
         >
           {isStarted ? (
@@ -870,65 +887,63 @@ export function InterviewRoom({
               caption={caption}
             />
           ) : (
-            <Card radius="panel" padding="lg">
-              <Stack gap="lg">
-                <div className="flex items-center gap-4">
-                  <AiMascot className="w-20 shrink-0" />
-                  <div>
-                    <h2 className="text-xl font-semibold text-content">Phòng chờ</h2>
-                    <p className="mt-1 text-sm text-content-muted">
-                      {questions.length} câu hỏi
-                      {totalMinutes > 0 && `, khoảng ${totalMinutes} phút`}
-                    </p>
-                  </div>
-                </div>
-
-                {isResuming && (
-                  <p className="rounded-control bg-brand-50 px-4 py-3 text-sm text-brand-700">
-                    {answeredCount === questions.length
-                      ? `Đã nộp đủ ${questions.length} câu. Bấm Tiếp tục để nộp bài phỏng vấn.`
-                      : `Bạn đã nộp ${answeredCount}/${questions.length} câu và sẽ làm tiếp từ câu ${currentIndex + 1}.`}{' '}
-                    Đồng hồ tính cả thời gian bạn rời phòng.
+            <Card radius="panel" padding="lg" className="flex flex-1 flex-col gap-6">
+              <div className="flex items-center gap-4">
+                <AiMascot className="w-12 shrink-0" />
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tighter text-content">Phòng chờ</h2>
+                  <p className="mt-1 text-sm text-content-muted">
+                    {questions.length} câu hỏi
+                    {totalMinutes > 0 && `, khoảng ${totalMinutes} phút`}
                   </p>
-                )}
+                </div>
+              </div>
 
-                <DeviceCheck status={recorder.status} stream={recorder.stream} />
+              {isResuming && (
+                <p className="rounded-control border border-border px-4 py-3 text-sm text-content">
+                  {answeredCount === questions.length
+                    ? `Đã nộp đủ ${questions.length} câu. Bấm Tiếp tục để nộp bài phỏng vấn.`
+                    : `Bạn đã nộp ${answeredCount}/${questions.length} câu và sẽ làm tiếp từ câu ${currentIndex + 1}.`}{' '}
+                  Đồng hồ tính cả thời gian bạn rời phòng.
+                </p>
+              )}
 
-                <ul className="flex flex-col gap-3 text-sm text-content-muted">
-                  {LOBBY_NOTES.map((note) => (
+              <DeviceCheck status={recorder.status} stream={recorder.stream} />
+
+              <ul className="flex flex-col gap-3 text-sm text-content-muted">
+                {LOBBY_NOTES.map((note) => (
+                  <CheckNote key={note}>{note}</CheckNote>
+                ))}
+              </ul>
+
+              <details className="group rounded-control border border-border bg-surface-muted px-4 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control text-sm font-medium text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+                  Dữ liệu và giám sát trong buổi phỏng vấn
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 20 20"
+                    className="size-4 shrink-0 fill-none stroke-current transition-transform duration-200 group-open:rotate-180 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
+                  >
+                    <path d="M5 8l5 5 5-5" />
+                  </svg>
+                </summary>
+                <ul className="mt-3 flex animate-menu-in flex-col gap-3 text-sm text-content-muted">
+                  {PRIVACY_NOTES.map((note) => (
                     <CheckNote key={note}>{note}</CheckNote>
                   ))}
                 </ul>
+              </details>
 
-                <details className="group rounded-control border border-border bg-surface-muted px-4 py-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-control text-sm font-medium text-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
-                    Dữ liệu và giám sát trong buổi phỏng vấn
-                    <svg
-                      aria-hidden
-                      viewBox="0 0 20 20"
-                      className="size-4 shrink-0 fill-none stroke-current transition-transform duration-200 group-open:rotate-180 [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]"
-                    >
-                      <path d="M5 8l5 5 5-5" />
-                    </svg>
-                  </summary>
-                  <ul className="mt-3 flex animate-menu-in flex-col gap-3 text-sm text-content-muted">
-                    {PRIVACY_NOTES.map((note) => (
-                      <CheckNote key={note}>{note}</CheckNote>
-                    ))}
-                  </ul>
-                </details>
-
-                <div>
-                  <Button size="lg" fullWidth onClick={handleStart} disabled={!isReady}>
-                    {isResuming ? 'Tiếp tục phỏng vấn' : 'Bắt đầu phỏng vấn'}
-                  </Button>
-                  {!isReady && (
-                    <p className="mt-2 text-sm text-content-subtle">
-                      Bật camera và micro để bắt đầu.
-                    </p>
-                  )}
-                </div>
-              </Stack>
+              <div className="mt-auto">
+                <Button size="lg" fullWidth onClick={handleStart} disabled={!isReady}>
+                  {isResuming ? 'Tiếp tục phỏng vấn' : 'Bắt đầu phỏng vấn'}
+                </Button>
+                {!isReady && (
+                  <p className="mt-2 text-sm text-content-subtle">
+                    Bật camera và micro để bắt đầu.
+                  </p>
+                )}
+              </div>
             </Card>
           )}
         </div>
@@ -936,8 +951,9 @@ export function InterviewRoom({
         {isStarted && camera}
 
         {isStarted && (
-          <div className="animate-rise-in stagger-1 flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
-            <Card radius="panel" padding="lg">
+          <div className="animate-rise-in stagger-1 flex flex-col lg:col-start-2 lg:row-start-2">
+            {/* Một thẻ cao bằng cột camera: ô ghi chú giãn ra, giọng nói và giám sát nằm ở chân thẻ. */}
+            <Card radius="panel" padding="lg" className="flex flex-1 flex-col gap-4">
               <Textarea
                 label="Ghi chú câu trả lời"
                 maxLength={50000}
@@ -952,18 +968,19 @@ export function InterviewRoom({
                 onKeyDown={handleTextareaKeyDown}
                 disabled={isBusy || isSent || answerSubmission.blocked}
                 placeholder="Bối cảnh, nhiệm vụ, hành động, kết quả"
-                className="min-h-40"
+                fieldClassName="flex-1"
+                className="min-h-40 flex-1"
               />
-              <p className="mt-1 text-right text-xs text-content-subtle tabular-nums">
+              <p className="-mt-3 text-right text-xs text-content-subtle tabular-nums">
                 {currentDraft.length}/50.000 ký tự
               </p>
               {saveStatus && (
-                <p role="status" className="mt-3 text-sm text-content-muted">
+                <p role="status" className="text-sm text-content-muted">
                   {saveStatus}
                 </p>
               )}
               {answerSubmission.error && (
-                <p role="alert" className="mt-3 text-sm text-danger-700">
+                <p role="alert" className="text-sm text-danger-700">
                   {answerSubmission.error}
                 </p>
               )}
@@ -976,11 +993,9 @@ export function InterviewRoom({
                 onRetry={handleRetryUpload}
                 onOpen={handleOpenFailed}
               />
-            </Card>
 
-            {!isFinished && (
-              <Card radius="panel" padding="md">
-                <Stack gap="sm">
+              {!isFinished && (
+                <div className="flex flex-col gap-3 border-t border-border pt-4">
                   {!isSent && (
                     <SpeechFeedback
                       status={transcription.status}
@@ -994,9 +1009,9 @@ export function InterviewRoom({
                     violationCount={violationCount}
                     detectorState={integrity.detectorState}
                   />
-                </Stack>
-              </Card>
-            )}
+                </div>
+              )}
+            </Card>
           </div>
         )}
       </div>

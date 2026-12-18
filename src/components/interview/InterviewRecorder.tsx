@@ -96,16 +96,9 @@ export function InterviewRecorder({
           : 'Bật lại camera và micro để ghi câu trả lời. Video là bắt buộc khi nộp.'
 
   return (
-    <section
-      aria-label="Camera và bản ghi"
-      className={cn(
-        'flex flex-col gap-4 rounded-panel border border-border bg-surface p-(--space-md) shadow-card',
-        className,
-      )}
-    >
+    <section aria-label="Camera và bản ghi" className={cn('flex flex-col gap-4', className)}>
       <CameraPreview
-        // Màn rộng: khung hình thấp hơn khoảng trống còn lại để cả phòng vừa một màn hình.
-        className="lg:mx-auto lg:w-full lg:max-w-[max(24rem,calc((100dvh-var(--room-chrome))*16/9))]"
+        // Bề rộng do lưới của trang quyết định (phòng ghi hình tính theo chiều cao màn hình).
         stream={stream}
         isRecording={isRecording}
         placeholder={
@@ -215,7 +208,7 @@ export function InterviewRecorder({
         )}
       </div>
 
-      {hint && <p className="border-t border-border pt-3 text-sm text-content-muted">{hint}</p>}
+      {hint && <p className="text-sm text-content-muted">{hint}</p>}
 
       {recording && <RecordingPlayback recording={recording} questionNumber={questionNumber} />}
 

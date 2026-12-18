@@ -27,7 +27,9 @@ export interface NavbarProps {
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     'rounded-control px-3 py-2 text-sm font-medium whitespace-nowrap transition',
-    isActive ? 'bg-brand-50 text-brand-700' : 'text-content-muted hover:bg-surface-sunken',
+    isActive
+      ? 'bg-surface-sunken font-semibold text-content'
+      : 'text-content-muted hover:bg-surface-sunken hover:text-content',
   )
 
 export function Navbar({ brand, brandTo, items = [], actions, variant = 'solid' }: NavbarProps) {

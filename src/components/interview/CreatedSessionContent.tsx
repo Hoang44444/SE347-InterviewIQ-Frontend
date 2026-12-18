@@ -15,7 +15,7 @@ const JD_PREVIEW_LINES = 4
 function InfoTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-surface-muted px-4 py-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-600">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-border text-brand-600">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -98,7 +98,7 @@ export function CreatedSessionContent({
         </div>
         <div className="rounded-card border border-border bg-surface-muted px-4 py-3">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-600">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-border text-brand-600">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"

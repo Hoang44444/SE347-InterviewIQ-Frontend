@@ -8,7 +8,6 @@ import {
   Container,
   Modal,
   Navbar,
-  StudioBackdrop,
   TransitionLink,
   type NavItem,
 } from '@/components/ui'
@@ -16,7 +15,6 @@ import { APP_NAME } from '@/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
-import { cn } from '@/utils/cn'
 
 const NAV_ITEMS: NavItem[] = [
   { to: ROUTES.dashboard, label: 'Tổng quan' },
@@ -34,8 +32,9 @@ export function MainLayout() {
   const { pathname } = useLocation()
   // Phòng phỏng vấn cần vừa một màn hình: bỏ chân trang và thu bớt đệm để khỏi phải cuộn.
   const isRoom =
-    pathname === ROUTES.devInterviewRoom || matchPath('/interviews/:id', pathname) !== null
-  // Trang chủ là một trang giới thiệu nền trắng: không đèn studio, nội dung tràn hết bề ngang.
+    pathname === ROUTES.devInterviewRoom ||
+    (matchPath('/interviews/:id', pathname) !== null && pathname !== ROUTES.interviewNew)
+  // Cả app dùng nền trắng như trang chủ; riêng trang chủ cho nội dung tràn hết bề ngang.
   const isHome = pathname === ROUTES.home
   const toast = useToast()
   const [isLogoutOpen, setIsLogoutOpen] = useState(false)
@@ -56,9 +55,7 @@ export function MainLayout() {
   }
 
   return (
-    <div className={cn('flex min-h-screen flex-col', isHome && 'bg-surface')}>
-      {/* Nền studio đặt ở layout để không gắn lại khi chuyển giữa các trang làm việc. */}
-      {!isHome && <StudioBackdrop light="quiet" />}
+    <div className="flex min-h-screen flex-col bg-surface">
       <Navbar
         brand={<BrandLogo name={APP_NAME} />}
         variant={isHome ? 'glass' : 'solid'}
