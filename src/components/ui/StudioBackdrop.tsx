@@ -17,11 +17,10 @@ const STAGE_SETTLE_MS = 4500
 /**
  * Mức độ của nền studio:
  *  - stage: trang chủ, đủ đèn chính, 3 luồng sáng, bụi sáng và bokeh, dịch theo chuột
- *  - soft: đăng nhập/đăng ký, 2 luồng sáng hai bên và ít bụi để form vẫn là trọng tâm
  *  - quiet: các trang làm việc, quầng đèn tĩnh và đường đồng mức mờ, không chuyển động
  *  - dim: 404, phòng tắt đèn, đèn chập chờn và vài hạt bụi
  */
-export type StudioLight = 'stage' | 'soft' | 'quiet' | 'dim'
+export type StudioLight = 'stage' | 'quiet' | 'dim'
 
 interface Beam {
   /** Vị trí đèn trên trần, tính theo bề ngang màn hình. */
@@ -45,7 +44,6 @@ const BEAMS: Beam[] = [
 
 const SETTINGS: Record<StudioLight, { beams: Beam[]; motes: number; bokeh: number }> = {
   stage: { beams: BEAMS, motes: 1, bokeh: 7 },
-  soft: { beams: [BEAMS[0], BEAMS[2]], motes: 0.45, bokeh: 0 },
   quiet: { beams: [], motes: 0, bokeh: 0 },
   dim: { beams: [], motes: 0.3, bokeh: 0 },
 }
@@ -275,7 +273,7 @@ export function StudioBackdrop({ light = 'stage' }: StudioBackdropProps) {
             'absolute inset-0 origin-top',
             light === 'dim' && 'animate-flicker bg-studio-dim',
             light === 'quiet' && 'bg-studio-light opacity-60',
-            (light === 'stage' || light === 'soft') && 'animate-key-breathe bg-studio-light',
+            light === 'stage' && 'animate-key-breathe bg-studio-light',
           )}
           style={{
             translate: 'calc(var(--parallax-x, 0) * 10px) calc(var(--parallax-y, 0) * 6px)',

@@ -1,18 +1,14 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Input, Stack, TransitionLink } from '@/components/ui'
-import { RegisterSteps } from '@/components/auth'
-import {
-  EMAIL_PATTERN,
-  FULL_NAME_MAX_LENGTH,
-  OTP_RESEND_COOLDOWN_SECONDS,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-} from '@/constants/auth'
+
+import { AuthHeading, AuthSubmitButton, PasswordField, RegisterSteps } from '@/components/auth'
+import { Input, PasswordInput, Stack, TransitionLink } from '@/components/ui'
+import { EMAIL_PATTERN, FULL_NAME_MAX_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '@/constants/auth'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/routes/paths'
 import { authService } from '@/services/authService'
 import { getErrorMessage, isApiError } from '@/utils/apiError'
+import { formatPasswordServerError, validateNewPassword } from '@/utils/passwordPolicy'
 import { pendingRegistration } from '@/utils/pendingRegistration'
 
 type FormField = 'fullName' | 'email' | 'password' | 'confirm'
@@ -42,13 +38,9 @@ function validate(values: FormValues): FieldErrors {
     errors.email = 'Email không đúng định dạng'
   }
 
-  if (!values.password) {
-    errors.password = 'Vui lòng nhập mật khẩu'
-  } else if (values.password.length < PASSWORD_MIN_LENGTH) {
-    errors.password = `Mật khẩu cần ít nhất ${PASSWORD_MIN_LENGTH} ký tự`
-  } else if (values.password.length > PASSWORD_MAX_LENGTH) {
-    errors.password = `Mật khẩu tối đa ${PASSWORD_MAX_LENGTH} ký tự`
-  }
+  // Luật mật khẩu mới dùng chung với form đặt lại và đổi mật khẩu.
+  const passwordError = validateNewPassword(values.password, 'Vui lòng nhập mật khẩu')
+  if (passwordError) errors.password = passwordError
 
   if (!values.confirm) {
     errors.confirm = 'Vui lòng nhập lại mật khẩu'
@@ -59,12 +51,16 @@ function validate(values: FormValues): FieldErrors {
   return errors
 }
 
-/** Backend báo lỗi theo tên field của DTO, trùng tên field trên form. */
+/**
+ * Backend báo lỗi theo tên field của DTO, trùng tên field trên form.
+ * Hiện ĐỦ messages của một field, không chỉ message đầu tiên.
+ */
 function pickFieldErrors(errors: Record<string, string[]> | undefined): FieldErrors {
   const result: FieldErrors = {}
   for (const field of FIELD_ORDER) {
-    const message = errors?.[field]?.[0]
-    if (message) result[field] = message
+    const messages = errors?.[field]
+    if (!messages?.length) continue
+    result[field] = field === 'password' ? formatPasswordServerError(messages) : messages.join(' ')
   }
   return result
 }
@@ -153,12 +149,9 @@ export function RegisterPage() {
     <Stack gap="lg">
       <RegisterSteps current={1} />
 
-      <div>
-        <h1 className="text-xl font-semibold text-content">Tạo tài khoản</h1>
-        <p className="mt-1 text-sm text-content-muted">
-          Miễn phí. Chúng tôi sẽ gửi mã xác nhận tới email của bạn.
-        </p>
-      </div>
+      <AuthHeading title="Tạo tài khoản">
+        Miễn phí. Chúng tôi sẽ gửi mã xác nhận tới email của bạn.
+      </AuthHeading>
 
       {/* noValidate: tự báo lỗi dưới từng ô cho đồng bộ, không dùng bong bóng của trình duyệt. */}
       <form noValidate onSubmit={handleSubmit}>
@@ -184,21 +177,17 @@ export function RegisterPage() {
             error={fieldErrors.email}
             placeholder="ban@example.com"
           />
-          <Input
+          <PasswordField
             id={fieldId('password')}
             label="Mật khẩu"
-            type="password"
-            autoComplete="new-password"
-            required
-            hint={`Ít nhất ${PASSWORD_MIN_LENGTH} ký tự`}
             value={values.password}
             onChange={handleChange('password')}
             error={fieldErrors.password}
+            showUnmet={Boolean(fieldErrors.password)}
           />
-          <Input
+          <PasswordInput
             id={fieldId('confirm')}
             label="Nhập lại mật khẩu"
-            type="password"
             autoComplete="new-password"
             required
             value={values.confirm}
@@ -215,9 +204,9 @@ export function RegisterPage() {
             </p>
           )}
 
-          <Button type="submit" isLoading={isSubmitting} fullWidth className="mt-2">
+          <AuthSubmitButton isLoading={isSubmitting} className="mt-2">
             Gửi mã xác nhận
-          </Button>
+          </AuthSubmitButton>
         </Stack>
       </form>
 
