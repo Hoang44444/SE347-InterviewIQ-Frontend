@@ -21,12 +21,12 @@
   --color-brand-200: oklch(0.885 0.062 259);
   --color-brand-300: oklch(0.812 0.104 259);
   --color-brand-400: oklch(0.716 0.152 259);
-  --color-brand-500: oklch(0.63 0.188 259);
-  --color-brand-600: oklch(0.553 0.196 259);
-  --color-brand-700: oklch(0.481 0.176 259);
-  --color-brand-800: oklch(0.411 0.145 259);
-  --color-brand-900: oklch(0.36 0.118 259);
-  --color-brand-950: oklch(0.256 0.08 259);
+  --color-brand-500: oklch(0.34 0.1 259);
+  --color-brand-600: oklch(0.256 0.08 259);
+  --color-brand-700: oklch(0.22 0.07 259);
+  --color-brand-800: oklch(0.19 0.06 259);
+  --color-brand-900: oklch(0.16 0.05 259);
+  --color-brand-950: oklch(0.13 0.04 259);
 
   /* ---------- MÀU TRẠNG THÁI ---------- */
   /* Dùng đúng ngữ nghĩa: success = thành công, danger = xoá/lỗi, ... */
@@ -121,9 +121,14 @@
   --default-transition-duration: 150ms;
   --default-transition-timing-function: var(--ease-out-soft);
 
-  /* Toast vào chậm hơn ra: thấy rõ cái mới, cái cũ đi gọn. */
-  --animate-toast-in: toast-in 0.22s var(--ease-out-soft) both;
-  --animate-toast-out: toast-out 0.15s var(--ease-in-quick) both;
+  /* Toast: dấu tick tự vẽ, huy hiệu nảy lên, thanh thời gian chạy ngược (thời lượng đặt inline). */
+  --animate-toast-draw: stroke-draw 0.4s var(--ease-out-soft) 0.22s both;
+  --animate-toast-pop: toast-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1) 0.08s both;
+  --animate-toast-progress: toast-progress linear forwards;
+  /* Ô mã OTP: số bật vào ô, sai thì rung, đang kiểm tra thì nhấp nhô như sóng. */
+  --animate-otp-pop: otp-pop 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
+  --animate-otp-shake: otp-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --animate-otp-wave: otp-wave 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
   /* Menu dọc trên điện thoại thả xuống. */
   --animate-menu-in: menu-in 0.18s var(--ease-out-soft) both;
   /* Menu đóng nhanh hơn mở (khoảng 65%), kéo ngược lên khi biến mất. */
@@ -147,22 +152,81 @@
   --animate-blink: blink 4.8s ease-in-out infinite;
   --animate-nod: nod 2.4s ease-in-out infinite;
   --animate-wave-hand: wave-hand 0.45s ease-in-out 0.25s infinite alternate;
+  /*
+   * Biểu đồ tự vẽ khi cuộn tới: nét đường chạy đều từ trái sang (linear để
+   * chấm điểm bật lên đúng lúc nét đi tới), chấm nảy ra, vùng radar nở từ tâm.
+   * Thời lượng nét vẽ và độ trễ từng chấm do component đặt inline.
+   */
+  --animate-chart-draw: stroke-draw 1.2s linear both;
+  --animate-chart-pop: scale-in 0.4s var(--ease-spring) both;
+  --animate-chart-grow: scale-in 0.8s var(--ease-spring) both;
+  --animate-chart-fade: chart-fade 0.6s var(--ease-out-soft) both;
 
-  @keyframes toast-in {
+  /* Nét tự vẽ: phần tử cần pathLength={1}. Dùng chung cho dấu tick toast và biểu đồ. */
+  @keyframes stroke-draw {
     from {
-      opacity: 0;
-      transform: translateY(0.5rem) scale(0.97);
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
     }
     to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
     }
   }
 
-  @keyframes toast-out {
-    to {
+  @keyframes scale-in {
+    from {
       opacity: 0;
-      transform: translateX(1rem) scale(0.97);
+      transform: scale(0);
+    }
+  }
+
+  @keyframes chart-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes toast-pop {
+    from {
+      transform: scale(0.3);
+    }
+  }
+
+  @keyframes toast-progress {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes otp-pop {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.4);
+    }
+  }
+
+  @keyframes otp-shake {
+    15% {
+      transform: translateX(-8px);
+    }
+    35% {
+      transform: translateX(7px);
+    }
+    55% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(2px);
+    }
+  }
+
+  @keyframes otp-wave {
+    40% {
+      transform: translateY(-4px);
     }
   }
 

@@ -12,6 +12,11 @@ function refreshErrorMessage(cause: ApiError): string {
   if (cause.status === 400) {
     return 'Cần thêm buổi phỏng vấn đã chấm xong trước khi tạo nhận xét.'
   }
+  // Không có phản hồi: hết giờ chờ hoặc rớt mạng. Backend có thể vẫn tạo xong
+  // nhận xét sau đó, nên chỉ người dùng tải lại trang để xem.
+  if (cause.status === 0) {
+    return 'AI phản hồi quá lâu hoặc mạng bị gián đoạn. Nhận xét có thể vẫn đang được tạo, hãy tải lại trang sau ít phút.'
+  }
   return 'Chưa tạo được nhận xét. Nhận xét cũ (nếu có) vẫn được giữ, hãy thử lại.'
 }
 

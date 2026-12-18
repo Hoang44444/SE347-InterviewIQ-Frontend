@@ -186,3 +186,11 @@
 @utility stagger-* {
   animation-delay: calc(--value(integer) * var(--stagger-step));
 }
+
+/* Giữ mọi animation bên trong ở khung đầu tiên, ví dụ biểu đồ chưa cuộn tới. */
+@utility animations-paused {
+  & *,
+  & {
+    animation-play-state: paused;
+  }
+}

@@ -3,6 +3,7 @@ import { useId } from 'react'
 import { clampScore } from './chartSeries'
 
 import { SCORE_CRITERIA } from '@/constants/scoring'
+import { useInView } from '@/hooks/useInView'
 import type { InterviewStatsScores } from '@/types/dashboard'
 import { cn } from '@/utils/cn'
 import { formatScore } from '@/utils/format'
@@ -13,6 +14,13 @@ const CENTER = { x: WIDTH / 2, y: 150 } as const
 const RADIUS = 100
 const LABEL_OFFSET = 22
 const GRID_LEVELS = [0.25, 0.5, 0.75, 1]
+/** Lưới và vùng dữ liệu nở ra từ tâm radar, không phải từ góc khung SVG. */
+const GROW_FROM_CENTER = { transformOrigin: `${CENTER.x}px ${CENTER.y}px` } as const
+/** Nhịp dàn dựng: lưới nở từng vòng, trục vẽ ra, rồi tới từng vùng điểm. */
+const RING_STAGGER_MS = 70
+const AXES_START_MS = 150
+const SERIES_START_MS = 450
+const SERIES_STAGGER_MS = 200
 
 export interface RadarSeries {
   label: string
@@ -69,6 +77,7 @@ export interface ScoreRadarChartProps {
  */
 export function ScoreRadarChart({ series, maxScore }: ScoreRadarChartProps) {
   const titleId = useId()
+  const { ref, inView } = useInView<SVGSVGElement>()
   const description = series
     .map(
       (item) =>
@@ -81,18 +90,20 @@ export function ScoreRadarChart({ series, maxScore }: ScoreRadarChartProps) {
   return (
     <div className="flex flex-col gap-3">
       <svg
+        ref={ref}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="mx-auto h-auto w-full max-w-sm"
+        className={cn('mx-auto h-auto w-full max-w-sm', !inView && 'animations-paused')}
         role="img"
         aria-labelledby={titleId}
       >
         <title id={titleId}>{`So sánh theo tiêu chí. ${description}`}</title>
 
-        {GRID_LEVELS.map((level) => (
+        {GRID_LEVELS.map((level, index) => (
           <polygon
             key={level}
             points={toPoints(SCORE_CRITERIA.map(() => level))}
-            className="fill-none stroke-border"
+            className="animate-chart-fade fill-none stroke-border"
+            style={{ animationDelay: `${index * RING_STAGGER_MS}ms` }}
           />
         ))}
         {SCORE_CRITERIA.map((criterion, index) => {
@@ -100,13 +111,22 @@ export function ScoreRadarChart({ series, maxScore }: ScoreRadarChartProps) {
           const label = axisPoint(index, 1 + LABEL_OFFSET / RADIUS)
           return (
             <g key={criterion.key}>
-              <line x1={CENTER.x} y1={CENTER.y} x2={end.x} y2={end.y} className="stroke-border" />
+              <line
+                x1={CENTER.x}
+                y1={CENTER.y}
+                x2={end.x}
+                y2={end.y}
+                pathLength={1}
+                className="animate-chart-draw stroke-border"
+                style={{ animationDuration: '500ms', animationDelay: `${AXES_START_MS}ms` }}
+              />
               <text
                 x={label.x}
                 y={label.y}
                 textAnchor={anchorOf(label.x)}
                 dominantBaseline="middle"
-                className="fill-content-muted text-xs font-medium"
+                className="animate-chart-fade fill-content-muted text-xs font-medium"
+                style={{ animationDelay: `${AXES_START_MS + 300}ms` }}
               >
                 {criterion.shortLabel}
               </text>
@@ -114,13 +134,22 @@ export function ScoreRadarChart({ series, maxScore }: ScoreRadarChartProps) {
           )
         })}
 
-        {series.map((item) => {
+        {series.map((item, order) => {
           const ratios = SCORE_CRITERIA.map(
             (criterion) => clampScore(item.scores[criterion.key], maxScore) / maxScore,
           )
           const tone = TONE_CLASS[item.tone]
           return (
-            <g key={item.label} data-series={item.tone}>
+            // Đổi mốc so sánh ra điểm khác thì gắn lại nhóm để vùng nở lại từ tâm.
+            <g
+              key={`${item.label}:${ratios.join()}`}
+              data-series={item.tone}
+              className="animate-chart-grow"
+              style={{
+                ...GROW_FROM_CENTER,
+                animationDelay: `${SERIES_START_MS + order * SERIES_STAGGER_MS}ms`,
+              }}
+            >
               <polygon
                 points={toPoints(ratios)}
                 className={tone.polygon}

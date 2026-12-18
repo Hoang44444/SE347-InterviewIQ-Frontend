@@ -103,12 +103,16 @@ function setup(routes: Record<string, () => Reply>) {
     calls.push(key)
     requests.push(config)
     const reply = routes[key]?.() ?? { status: 404, data: { message: 'Not found' } }
-    if (reply.status >= 400) {
+    // status 0: không có phản hồi (hết giờ chờ, rớt mạng), axios không gắn response.
+    if (reply.status === 0 || reply.status >= 400) {
       return Promise.reject(
         Object.assign(new Error('Request failed'), {
           isAxiosError: true,
           config,
-          response: { status: reply.status, data: reply.data, headers: {}, config },
+          response:
+            reply.status === 0
+              ? undefined
+              : { status: reply.status, data: reply.data, headers: {}, config },
         }),
       )
     }
@@ -212,6 +216,18 @@ test('nhận xét cũ thì có nút cập nhật; hết lượt thì báo bằng
 
   expect(await screen.findByRole('alert')).toHaveTextContent(/Hãy thử lại sau ít phút/)
   expect(screen.getByText(insight.overallFeedback)).toBeInTheDocument()
+})
+
+test('AI phản hồi quá lâu thì báo rõ và bảo tải lại trang, không báo lỗi chung chung', async () => {
+  setup({
+    'GET /interviews/stats': ok(scoredStats),
+    'GET /interviews/insight': ok(insightState({ insight: null })),
+    'POST /interviews/insight': () => ({ status: 0, data: null }),
+  })
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Tạo nhận xét' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/AI phản hồi quá lâu/)
 })
 
 test('tải thống kê lỗi thì có nút thử lại', async () => {

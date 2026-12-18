@@ -11,7 +11,7 @@ import { cn } from '@/utils/cn'
  *                app"). Vàng chỉ dành cho hành động chính, nên mỗi màn tối đa một nút này.
  */
 const VARIANT_CLASS = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600',
+  primary: 'bg-brand-600 text-white hover:bg-brand-500 focus-visible:outline-brand-600',
   // Rê chuột thì đậm thêm sang màu tay cầm kính để vẫn thấy được trên tờ giấy trắng.
   accent:
     'bg-note-yellow font-bold text-brand-950 shadow-popover hover:bg-lens-handle focus-visible:outline-brand-950',

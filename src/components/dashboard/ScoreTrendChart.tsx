@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { SCORE_SERIES, clampScore, formatShortDate, type ScoreKey } from './chartSeries'
 
+import { useInView } from '@/hooks/useInView'
 import type { InterviewStatsSession } from '@/types/dashboard'
 import { cn } from '@/utils/cn'
 import { formatScore } from '@/utils/format'
@@ -15,6 +16,26 @@ const PLOT_W = WIDTH - PAD.left - PAD.right
 const PLOT_H = HEIGHT - PAD.top - PAD.bottom
 /** Nhiều điểm hơn thì chỉ ghi ngày ở đầu, giữa và cuối để nhãn không đè nhau. */
 const MAX_LABELED_POINTS = 8
+/** Thời gian một đường tự vẽ hết từ trái sang phải. */
+const DRAW_MS = 1200
+/** Các đường bắt đầu vẽ lệch nhau một chút cho có nhịp. */
+const SERIES_STAGGER_MS = 120
+
+/**
+ * Tỉ lệ quãng đường (0..1) từ đầu đường tới từng chấm. Nét vẽ chạy đều theo
+ * độ dài nên chấm phải bật lên theo quãng đường chứ không theo thứ tự buổi:
+ * đoạn dốc dài hơn đoạn bằng.
+ */
+function travelRatios(coords: ReadonlyArray<readonly [number, number]>): number[] {
+  const lengths = [0]
+  for (let index = 1; index < coords.length; index++) {
+    const [x0, y0] = coords[index - 1]
+    const [x1, y1] = coords[index]
+    lengths.push(lengths[index - 1] + Math.hypot(x1 - x0, y1 - y0))
+  }
+  const total = lengths[lengths.length - 1]
+  return lengths.map((length) => (total > 0 ? length / total : 0))
+}
 
 export interface ScoreTrendChartProps {
   /** Cũ nhất trước, đúng thứ tự backend trả về. */
@@ -29,6 +50,7 @@ export interface ScoreTrendChartProps {
  */
 export function ScoreTrendChart({ points, maxScore }: ScoreTrendChartProps) {
   const titleId = useId()
+  const { ref, inView } = useInView<SVGSVGElement>()
   const [hidden, setHidden] = useState<ReadonlySet<ScoreKey>>(new Set())
 
   const count = points.length
@@ -56,15 +78,16 @@ export function ScoreTrendChart({ points, maxScore }: ScoreTrendChartProps) {
   return (
     <div className="flex flex-col gap-3">
       <svg
+        ref={ref}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-auto w-full"
+        className={cn('h-auto w-full', !inView && 'animations-paused')}
         role="img"
         aria-labelledby={titleId}
       >
         <title id={titleId}>{`Xu hướng điểm của ${count} buổi gần nhất`}</title>
 
         {ticks.map((tick) => (
-          <g key={tick}>
+          <g key={tick} className="animate-chart-fade">
             <line
               x1={PAD.left}
               x2={WIDTH - PAD.right}
@@ -99,32 +122,44 @@ export function ScoreTrendChart({ points, maxScore }: ScoreTrendChartProps) {
           ) : null,
         )}
 
-        {SCORE_SERIES.filter((series) => !hidden.has(series.key)).map((series) => (
-          <g key={series.key} data-series={series.key}>
-            {count > 1 && (
-              <polyline
-                points={points
-                  .map((point, index) => `${x(index)},${y(point[series.key])}`)
-                  .join(' ')}
-                className={cn('fill-none', series.strokeClass)}
-                strokeWidth={series.key === 'overallScore' ? 3 : 1.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            )}
-            {points.map((point, index) => (
-              <circle
-                key={point.id}
-                cx={x(index)}
-                cy={y(point[series.key])}
-                r={series.key === 'overallScore' ? 4.5 : 3}
-                className={series.fillClass}
-              >
-                <title>{`${point.title} (${formatShortDate(point.createdAt)}): ${series.label} ${formatScore(point[series.key])}`}</title>
-              </circle>
-            ))}
-          </g>
-        ))}
+        {/* Đổi bộ lọc ra tập buổi khác thì gắn lại nhóm để biểu đồ vẽ lại từ đầu. */}
+        <g key={points.map((point) => point.id).join()}>
+          {SCORE_SERIES.filter((series) => !hidden.has(series.key)).map((series, order) => {
+            const coords = points.map((point, index) => [x(index), y(point[series.key])] as const)
+            const ratios = travelRatios(coords)
+            const startMs = order * SERIES_STAGGER_MS
+            return (
+              <g key={series.key} data-series={series.key}>
+                {count > 1 && (
+                  <polyline
+                    points={coords.map(([px, py]) => `${px},${py}`).join(' ')}
+                    pathLength={1}
+                    className={cn('animate-chart-draw fill-none', series.strokeClass)}
+                    style={{ animationDuration: `${DRAW_MS}ms`, animationDelay: `${startMs}ms` }}
+                    strokeWidth={series.key === 'overallScore' ? 3 : 1.5}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                )}
+                {points.map((point, index) => (
+                  <circle
+                    key={point.id}
+                    cx={coords[index][0]}
+                    cy={coords[index][1]}
+                    r={series.key === 'overallScore' ? 4.5 : 3}
+                    className={cn(
+                      'animate-chart-pop origin-center transform-fill',
+                      series.fillClass,
+                    )}
+                    style={{ animationDelay: `${startMs + ratios[index] * DRAW_MS}ms` }}
+                  >
+                    <title>{`${point.title} (${formatShortDate(point.createdAt)}): ${series.label} ${formatScore(point[series.key])}`}</title>
+                  </circle>
+                ))}
+              </g>
+            )
+          })}
+        </g>
       </svg>
 
       <div className="flex flex-wrap gap-2" aria-label="Chọn đường hiển thị">
