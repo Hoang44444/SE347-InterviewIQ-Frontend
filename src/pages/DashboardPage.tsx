@@ -150,6 +150,7 @@ export function DashboardPage() {
         onRefresh={() => void insight.refresh()}
         isRefreshing={insight.isRefreshing}
         refreshError={insight.refreshError}
+        trend={stats && !isFiltered ? stats.trend : undefined}
       />
     </Stack>
   )

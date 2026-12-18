@@ -165,10 +165,13 @@ test('có điểm: ô số liệu, hai biểu đồ, chênh lệch và nhận x�
   expect(screen.getByRole('img', { name: /So sánh theo tiêu chí/ })).toBeInTheDocument()
   expect(screen.getByText('6,4')).toBeInTheDocument()
   expect(screen.getByText('14')).toBeInTheDocument()
-  expect(screen.getByText('+0,3')).toBeInTheDocument()
   expect(screen.getByText('-0,5')).toBeInTheDocument()
 
   expect(await screen.findByText(insight.overallFeedback)).toBeInTheDocument()
+  // Khối kết luận dựng dải số liệu từ chính các buổi trên biểu đồ xu hướng.
+  const panel = screen.getByRole('article')
+  expect(within(panel).getByText('Điểm tổng, 3 buổi gần nhất')).toBeInTheDocument()
+  expect(within(panel).getByText('+0,3')).toBeInTheDocument()
   expect(screen.getByText('Thiếu ví dụ STAR')).toBeInTheDocument()
   // Nhận xét còn đúng với lịch sử: không có nút tạo lại
   expect(screen.queryByRole('button', { name: /nhận xét/ })).not.toBeInTheDocument()
