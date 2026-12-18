@@ -1,61 +1,12 @@
 import { useId } from 'react'
 
-import { Button } from '@/components/ui'
+import { Button, Segmented, type SegmentedOption } from '@/components/ui'
 import { DIFFICULTY_LABEL, DOMAIN_LABEL } from '@/constants/interview'
 import { BANK_SEARCH_MAX_LENGTH } from '@/constants/questionBank'
 import type { QuestionDifficulty, QuestionDomain } from '@/types/interview'
 import type { BankFilter } from '@/types/questionBank'
-import { cn } from '@/utils/cn'
 
-interface SegmentedProps<T extends string> {
-  legend: string
-  value: T | ''
-  options: { value: T | ''; label: string }[]
-  onChange: (value: T | '') => void
-}
-
-/**
- * Nhóm chọn một trong vài mục, bấm một lần là xong. Dựng từ radio thật nên mũi tên và Tab đúng
- * như trình duyệt. Các mục nằm chung một rãnh bo tròn; mục đang chọn nổi lên thành nền trắng.
- */
-function Segmented<T extends string>({ legend, value, options, onChange }: SegmentedProps<T>) {
-  const name = useId()
-  return (
-    <fieldset className="min-w-0">
-      <legend className="sr-only">{legend}</legend>
-      <div
-        role="radiogroup"
-        aria-label={legend}
-        className="scrollbar-none inline-flex max-w-full gap-0.5 overflow-x-auto overscroll-x-contain rounded-full bg-surface-sunken p-1"
-      >
-        {options.map((option) => (
-          <label key={option.value || 'all'} className="relative shrink-0 cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="peer sr-only"
-            />
-            <span
-              className={cn(
-                'inline-flex h-9 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition max-sm:min-h-11 sm:px-4',
-                'text-content-muted hover:text-content',
-                'peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-content peer-checked:shadow-card',
-                'peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-brand-600',
-              )}
-            >
-              {option.label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
-const DOMAIN_OPTIONS: SegmentedProps<QuestionDomain>['options'] = [
+const DOMAIN_OPTIONS: SegmentedOption<QuestionDomain>[] = [
   { value: '', label: 'Mọi lĩnh vực' },
   ...(Object.keys(DOMAIN_LABEL) as QuestionDomain[]).map((value) => ({
     value,
@@ -63,7 +14,7 @@ const DOMAIN_OPTIONS: SegmentedProps<QuestionDomain>['options'] = [
   })),
 ]
 
-const DIFFICULTY_OPTIONS: SegmentedProps<QuestionDifficulty>['options'] = [
+const DIFFICULTY_OPTIONS: SegmentedOption<QuestionDifficulty>[] = [
   { value: '', label: 'Mọi mức' },
   ...(Object.keys(DIFFICULTY_LABEL) as QuestionDifficulty[]).map((value) => ({
     value,

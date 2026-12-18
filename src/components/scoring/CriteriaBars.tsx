@@ -1,4 +1,4 @@
-import { MAX_SCORE, scoreTone, type ScoreTone } from '@/constants/history'
+import { MAX_SCORE, SCORE_FILL_CLASS, scoreTone, type ScoreTone } from '@/constants/history'
 import { SCORE_CRITERIA } from '@/constants/scoring'
 import type { SessionScore } from '@/types/scoring'
 import { cn } from '@/utils/cn'
@@ -8,12 +8,6 @@ const TEXT_CLASS: Record<ScoreTone, string> = {
   success: 'text-success-700',
   warning: 'text-warning-700',
   danger: 'text-danger-700',
-}
-
-const BAR_CLASS: Record<ScoreTone, string> = {
-  success: 'bg-success-600',
-  warning: 'bg-warning-600',
-  danger: 'bg-danger-600',
 }
 
 /** Thanh đầu tiên chờ số điểm tổng bắt đầu đếm, các thanh sau nối tiếp nhau. */
@@ -54,7 +48,10 @@ export function CriteriaBars({ scores }: CriteriaBarsProps) {
             </div>
             <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken">
               <div
-                className={cn('h-full origin-left animate-bar-grow rounded-full', BAR_CLASS[tone])}
+                className={cn(
+                  'h-full origin-left animate-bar-grow rounded-full',
+                  SCORE_FILL_CLASS[tone],
+                )}
                 style={{
                   width: `${Math.round(ratio * 100)}%`,
                   animationDelay: `${FIRST_BAR_DELAY_MS + index * BAR_STAGGER_MS}ms`,

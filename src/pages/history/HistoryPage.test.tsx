@@ -135,12 +135,45 @@ test('lọc trạng thái gửi đúng enum và báo rõ khi không có kết qu
   const calls = setup((params) => (params.status === 'FAILED' ? [] : [completed]))
   await screen.findByRole('heading', { name: 'Backend Intern - NestJS' })
 
-  fireEvent.change(screen.getByLabelText('Trạng thái'), { target: { value: 'FAILED' } })
+  // Chưa lọc thì không có nút xoá lọc treo sẵn.
+  expect(screen.queryByRole('button', { name: 'Xoá lọc' })).not.toBeInTheDocument()
 
-  expect(await screen.findByText('Không có buổi nào khớp bộ lọc')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('radio', { name: 'Thất bại' }))
+
+  expect(await screen.findByText('Không có buổi nào khớp lọc')).toBeInTheDocument()
   expect(calls[1]).toMatchObject({ pageNumber: 1, status: 'FAILED' })
+  expect(screen.getByRole('button', { name: 'Xoá lọc' })).toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Bỏ lọc để xem tất cả' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ lọc' }))
+
+  expect(
+    await screen.findByRole('heading', { name: 'Backend Intern - NestJS' }),
+  ).toBeInTheDocument()
+  expect(calls[2]).toEqual({ pageNumber: 1, pageSize: HISTORY_PAGE_SIZE })
+})
+
+test('đang chờ kết quả lọc thì giữ danh sách cũ, không thay bằng skeleton', async () => {
+  setup(() => [completed])
+  await screen.findByRole('heading', { name: 'Backend Intern - NestJS' })
+
+  // Request lọc mới treo lại: trang phải giữ bố cục cũ trong lúc chờ.
+  apiClient.defaults.adapter = () => new Promise(() => {})
+  fireEvent.click(screen.getByRole('radio', { name: 'Thất bại' }))
+
+  expect(screen.getByRole('heading', { name: 'Backend Intern - NestJS' })).toBeInTheDocument()
+  expect(screen.queryByRole('status', { name: 'Đang tải lịch sử' })).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Bản đồ tiến bộ' }).parentElement).toHaveAttribute(
+    'aria-busy',
+    'true',
+  )
+})
+
+test('lọc không ra gì thì bỏ được từng điều kiện ngay trên thẻ thông báo', async () => {
+  const calls = setup((params) => (params.status === 'FAILED' ? [] : [completed]))
+  await screen.findByRole('heading', { name: 'Backend Intern - NestJS' })
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Thất bại' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Bỏ điều kiện Thất bại' }))
 
   expect(
     await screen.findByRole('heading', { name: 'Backend Intern - NestJS' }),
