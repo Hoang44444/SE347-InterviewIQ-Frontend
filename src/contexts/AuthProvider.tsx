@@ -116,11 +116,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(nextUser)
   }, [])
 
+  /*
+   * /auth/login chỉ trả token, nên hỏi luôn GET /users/me trước khi báo đăng nhập
+   * xong: trang đích (dashboard, thanh điều hướng) có họ tên và ảnh ngay, không
+   * phải đợi F5. Token đã nằm trong storage nên apiClient tự gắn Authorization.
+   */
   const login = useCallback(
     async (payload: LoginPayload) => {
       persist(await authService.login(payload), { email: payload.email.trim().toLowerCase() })
+      try {
+        applyProfile(await userService.getMyProfile())
+      } catch {
+        // Đăng nhập đã thành công; thiếu hồ sơ chỉ làm lời chào dùng tên mặc định.
+      }
     },
-    [persist],
+    [persist, applyProfile],
   )
 
   const verifyRegistration = useCallback(
