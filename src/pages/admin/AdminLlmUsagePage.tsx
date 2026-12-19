@@ -1,4 +1,3 @@
-import { AdminNav } from '@/components/admin/AdminNav'
 import { AdminPagination } from '@/components/admin/AdminPagination'
 import { LlmBreakdownTable } from '@/components/admin/llmUsage/LlmBreakdownTable'
 import { LlmDailyChart } from '@/components/admin/llmUsage/LlmDailyChart'
@@ -60,7 +59,6 @@ export function AdminLlmUsagePage() {
           />
         }
       />
-      <AdminNav />
 
       {usage.error && (
         <ErrorBox message={`Chưa tải được số liệu: ${usage.error}`} onRetry={usage.reload} />

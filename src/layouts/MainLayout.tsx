@@ -26,15 +26,20 @@ const NAV_ITEMS: NavItem[] = [
   { to: ROUTES.profile, label: 'Hồ sơ' },
 ]
 
-/** Navbar chưa hỗ trợ nhóm, nên nhóm "Quản trị" được ghi ngay trong nhãn. */
+/**
+ * Admin chỉ quản trị, không luyện phỏng vấn: menu chỉ có ba trang quản trị và hồ sơ. Các trang
+ * của người dùng vẫn mở được bằng đường dẫn (để tự thử luồng phỏng vấn), chỉ không hiện ở đây.
+ */
 const ADMIN_NAV_ITEMS: NavItem[] = [
-  { to: ROUTES.adminUsers, label: 'Quản trị · Người dùng' },
-  { to: ROUTES.adminLlmUsage, label: 'Quản trị · Chi phí LLM' },
-  { to: ROUTES.adminQuestionBank, label: 'Quản trị · Ngân hàng chung' },
+  { to: ROUTES.adminUsers, label: 'Người dùng' },
+  { to: ROUTES.adminLlmUsage, label: 'Chi phí LLM' },
+  { to: ROUTES.adminQuestionBank, label: 'Ngân hàng chung' },
+  { to: ROUTES.profile, label: 'Hồ sơ' },
 ]
 
 export function MainLayout() {
   const { isAuthenticated, user, logout } = useAuth()
+  const isAdmin = user?.role === 'ADMIN'
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // Phòng phỏng vấn cần vừa một màn hình: bỏ chân trang và thu bớt đệm để khỏi phải cuộn.
@@ -67,13 +72,7 @@ export function MainLayout() {
         brand={<BrandLogo name={APP_NAME} />}
         variant={isHome ? 'glass' : 'solid'}
         brandTo={ROUTES.home}
-        items={
-          isAuthenticated
-            ? user?.role === 'ADMIN'
-              ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS]
-              : NAV_ITEMS
-            : []
-        }
+        items={isAuthenticated ? (isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS) : []}
         actions={
           isAuthenticated ? (
             <>
@@ -125,7 +124,7 @@ export function MainLayout() {
         </main>
       )}
 
-      <AppFooter isAuthenticated={isAuthenticated} hidden={isRoom || isHome} />
+      <AppFooter isAuthenticated={isAuthenticated} isAdmin={isAdmin} hidden={isRoom || isHome} />
 
       {/* Hỏi lại trước khi đăng xuất. Không cho đóng hộp trong lúc đang gọi API. */}
       <Modal

@@ -116,11 +116,16 @@ export function LoginPage() {
 
     setIsSubmitting(true)
     try {
-      await login({ email: values.email.trim().toLowerCase(), password: values.password })
+      const signedIn = await login({
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+      })
       toast.success('Đăng nhập thành công')
       // Quay lại trang người dùng định vào trước khi bị chặn (kể cả khi phiên vừa hết hạn).
+      // Không có thì về trang chính theo vai trò: Admin vào khu quản trị, người dùng vào Tổng quan.
       const from = (location.state as { from?: Location } | null)?.from
-      navigate(from ?? ROUTES.dashboard, { replace: true })
+      const home = signedIn.role === 'ADMIN' ? ROUTES.adminUsers : ROUTES.dashboard
+      navigate(from ?? home, { replace: true })
     } catch (error) {
       handleError(error)
       setIsSubmitting(false)

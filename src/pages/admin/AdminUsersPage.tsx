@@ -1,4 +1,3 @@
-import { AdminNav } from '@/components/admin/AdminNav'
 import { AdminPagination } from '@/components/admin/AdminPagination'
 import { AdminUsersTable } from '@/components/admin/users/AdminUsersTable'
 import { Button, EmptyState, Input, PageHeader, Select, Skeleton, Stack } from '@/components/ui'
@@ -29,7 +28,6 @@ export function AdminUsersPage() {
         title="Quản lý người dùng"
         description="Danh sách tài khoản trong hệ thống. Trang này chỉ để xem."
       />
-      <AdminNav />
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <Input

@@ -30,6 +30,22 @@ const MEMBER_SECTIONS: FooterSection[] = [
   },
 ]
 
+/** Admin chỉ quản trị nên chân trang chỉ dẫn tới khu quản trị và hồ sơ, như menu trên cùng. */
+const ADMIN_SECTIONS: FooterSection[] = [
+  {
+    title: 'Quản trị',
+    links: [
+      { to: ROUTES.adminUsers, label: 'Người dùng' },
+      { to: ROUTES.adminLlmUsage, label: 'Chi phí LLM' },
+      { to: ROUTES.adminQuestionBank, label: 'Ngân hàng chung' },
+    ],
+  },
+  {
+    title: 'Tài khoản',
+    links: [{ to: ROUTES.profile, label: 'Hồ sơ' }],
+  },
+]
+
 const GUEST_SECTIONS: FooterSection[] = [
   {
     title: 'Bắt đầu',
@@ -56,6 +72,7 @@ const SOCIAL_LINKS: FooterSocialLink[] = [
 
 export interface AppFooterProps {
   isAuthenticated: boolean
+  isAdmin?: boolean
   hidden?: boolean
 }
 
@@ -63,7 +80,8 @@ export interface AppFooterProps {
  * Chân trang của app, dựng từ Footer trong design system. Chỉ dẫn tới những trang có thật,
  * và chỉ một biểu tượng mạng xã hội là repo GitHub của dự án vì nhóm chưa có tài khoản nào khác.
  */
-export function AppFooter({ isAuthenticated, hidden }: AppFooterProps) {
+export function AppFooter({ isAuthenticated, isAdmin = false, hidden }: AppFooterProps) {
+  const sections = !isAuthenticated ? GUEST_SECTIONS : isAdmin ? ADMIN_SECTIONS : MEMBER_SECTIONS
   return (
     <Footer
       hidden={hidden}
@@ -71,7 +89,7 @@ export function AppFooter({ isAuthenticated, hidden }: AppFooterProps) {
       brand={<BrandLogo name={APP_NAME} inverted />}
       brandTo={ROUTES.home}
       description="Câu hỏi đến từ chính CV của bạn. Luyện phỏng vấn với AI đến khi trả lời tự tin."
-      sections={isAuthenticated ? MEMBER_SECTIONS : GUEST_SECTIONS}
+      sections={sections}
       socialLinks={SOCIAL_LINKS}
       copyright={`© ${new Date().getFullYear()} ${APP_NAME}. Đồ án môn SE347.`}
     />

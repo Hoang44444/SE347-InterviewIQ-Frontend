@@ -8,7 +8,8 @@ export interface AuthContextValue {
   /** true khi đang kiểm tra phiên lúc mới mở app. */
   isLoading: boolean
   isAuthenticated: boolean
-  login: (payload: LoginPayload) => Promise<void>
+  /** Trả về người vừa đăng nhập, để trang đăng nhập chọn trang đích theo vai trò. */
+  login: (payload: LoginPayload) => Promise<User>
   /**
    * Bước cuối của đăng ký: xác nhận OTP rồi lưu phiên đăng nhập.
    * Bước gửi OTP không đổi trạng thái đăng nhập nên trang gọi thẳng authService.

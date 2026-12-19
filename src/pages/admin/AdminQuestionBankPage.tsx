@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { AdminNav } from '@/components/admin/AdminNav'
 import { SystemQuestionFormDialog, SystemQuestionTable } from '@/components/admin/questionBank'
 import { BankFilters, BankPagination } from '@/components/questionBank'
 import {
@@ -70,7 +69,6 @@ export function AdminQuestionBankPage() {
         description="Bộ câu hỏi dùng chung cho mọi người dùng khi chuẩn bị phiên phỏng vấn."
         actions={<Button onClick={() => setForm({ mode: 'create' })}>Thêm câu hỏi</Button>}
       />
-      <AdminNav />
 
       <BankFilters
         idPrefix="admin-bank"
