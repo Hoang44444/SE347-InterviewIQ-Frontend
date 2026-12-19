@@ -26,7 +26,9 @@ const data: CvParsedData = {
     },
   ],
   education: [{ institution: 'UIT', degree: null, graduationYear: 2026 }],
-  projects: [{ name: 'InterviewIQ', description: null, role: 'Backend' }],
+  projects: [
+    { name: 'InterviewIQ', description: null, role: 'Backend', technologies: ['NestJS', 'Redis'] },
+  ],
 }
 
 describe('splitList', () => {
@@ -59,6 +61,13 @@ describe('toDraft and toParsedData', () => {
     draft.tools = 'Docker, Git, docker'
 
     expect(toParsedData(draft).skills.tools).toEqual(['Docker', 'Git'])
+  })
+
+  test('parses the project technologies text box into a list', () => {
+    const draft = toDraft(data)
+    draft.projects[0].technologies = 'React, Socket.IO, react'
+
+    expect(toParsedData(draft).projects[0].technologies).toEqual(['React', 'Socket.IO'])
   })
 
   test('drops rows the user added but left completely blank', () => {
@@ -117,6 +126,13 @@ describe('validateDraft', () => {
   test('asks for a project name', () => {
     const draft = toDraft(data)
     draft.projects.push({ ...emptyProject(), role: 'Lead' })
+
+    expect(validateDraft(draft)).toBe('Dự án #2 cần có tên')
+  })
+
+  test('asks for a project name when only technologies were typed', () => {
+    const draft = toDraft(data)
+    draft.projects.push({ ...emptyProject(), technologies: 'React' })
 
     expect(validateDraft(draft)).toBe('Dự án #2 cần có tên')
   })

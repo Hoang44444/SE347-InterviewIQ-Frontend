@@ -29,6 +29,7 @@ export interface ProjectDraft {
   name: string
   description: string
   role: string
+  technologies: string
 }
 
 /** Dạng chuỗi của form: danh sách kỹ năng là một ô nhập cách nhau bằng dấu phẩy. */
@@ -65,6 +66,7 @@ export const emptyProject = (): ProjectDraft => ({
   name: '',
   description: '',
   role: '',
+  technologies: '',
 })
 
 export function toDraft(data: CvParsedData): ParsedDataDraft {
@@ -94,6 +96,7 @@ export function toDraft(data: CvParsedData): ParsedDataDraft {
       name: item.name,
       description: item.description ?? '',
       role: item.role ?? '',
+      technologies: item.technologies.join(', '),
     })),
   }
 }
@@ -152,7 +155,7 @@ export function validateDraft(draft: ParsedDataDraft): string | null {
   }
 
   for (const [index, item] of draft.projects.entries()) {
-    if (!isBlank(item.name, item.description, item.role) && isBlank(item.name)) {
+    if (!isBlank(item.name, item.description, item.role, item.technologies) && isBlank(item.name)) {
       return `Dự án #${index + 1} cần có tên`
     }
   }
@@ -197,11 +200,12 @@ export function toParsedData(draft: ParsedDataDraft): CvParsedData {
         graduationYear: isBlank(item.graduationYear) ? null : Number(item.graduationYear.trim()),
       })),
     projects: draft.projects
-      .filter((item) => !isBlank(item.name, item.description, item.role))
+      .filter((item) => !isBlank(item.name, item.description, item.role, item.technologies))
       .map((item) => ({
         name: item.name.trim(),
         description: orNull(item.description),
         role: orNull(item.role),
+        technologies: splitList(item.technologies),
       })),
   }
 }

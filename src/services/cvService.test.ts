@@ -128,3 +128,36 @@ test('getFileUrl asks GET /cvs/:id/file-url and returns the link', async () => {
   expect(requests[0].method).toBe('get')
   expect(requests[0].url).toBe(`/cvs/${cvId}/file-url`)
 })
+
+const parsedFromOldBackend = {
+  summary: null,
+  skills: { languages: [], frameworks: [], databases: [], tools: [] },
+  experiences: [],
+  education: [],
+  projects: [{ name: 'InterviewPrep', description: null, role: null }],
+}
+
+test('getById fills project technologies with [] when the backend does not send them yet', async () => {
+  mockBackend(200, { data: { publicId: cvId, parsedData: parsedFromOldBackend } })
+
+  const cv = await cvService.getById(cvId)
+
+  expect(cv.parsedData?.projects[0].technologies).toEqual([])
+})
+
+test('getById keeps the project technologies the backend sent', async () => {
+  const projects = [
+    { name: 'InterviewPrep', description: null, role: null, technologies: ['React'] },
+  ]
+  mockBackend(200, { data: { publicId: cvId, parsedData: { ...parsedFromOldBackend, projects } } })
+
+  const cv = await cvService.getById(cvId)
+
+  expect(cv.parsedData?.projects[0].technologies).toEqual(['React'])
+})
+
+test('getById leaves a CV that has not been parsed untouched', async () => {
+  mockBackend(200, { data: { publicId: cvId, parsedData: null } })
+
+  await expect(cvService.getById(cvId)).resolves.toMatchObject({ parsedData: null })
+})
