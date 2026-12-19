@@ -25,7 +25,8 @@ function findLobby() {
 
 /** Nút Bắt đầu của phiên CREATED chỉ bật sau khi bộ câu hỏi đã tải xong. */
 async function findEnabledStart() {
-  const button = await screen.findByRole('button', { name: 'Bắt đầu' })
+  // Trên trang danh sách, buổi chờ đầu tiên có nút ở cả khối xanh đêm lẫn trong danh sách.
+  const [button] = await screen.findAllByRole('button', { name: 'Bắt đầu' })
   await waitFor(() => expect(button).toBeEnabled())
   return button
 }
@@ -100,18 +101,20 @@ test('preserves backend order, nullable fields and all status labels; only CREAT
       })),
     ),
   )
-  await screen.findByRole('heading', { name: 'Session 0' })
+  await screen.findAllByRole('heading', { name: 'Session 0' })
   // Buổi đang chờ bạn (đã tạo, đang diễn ra) nằm nhóm đầu; còn lại ở nhóm sau. Mỗi buổi là một h3.
+  // Buổi chờ đầu tiên còn được làm nổi ở khối xanh đêm, nhưng danh sách vẫn đủ cả bảy buổi.
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
     'Đang chờ bạn 2',
     'Các buổi khác 5',
   ])
-  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
-    statuses.map((_, index) => `Session ${index}`),
-  )
-  for (const [, label] of statuses) expect(screen.getByText(label)).toBeInTheDocument()
-  expect(screen.getAllByText(/5 câu hỏi/)).toHaveLength(7)
-  expect(screen.getAllByRole('button', { name: 'Bắt đầu' })).toHaveLength(1)
+  expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    'Session 0',
+    ...statuses.map((_, index) => `Session ${index}`),
+  ])
+  for (const [, label] of statuses) expect(screen.getAllByText(label).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/5 câu hỏi/)).toHaveLength(8)
+  expect(screen.getAllByRole('button', { name: 'Bắt đầu' })).toHaveLength(2)
   expect(requests[0].url).toBe('/interview-session')
   expect(requests[0].params).toEqual({ pageNumber: 1, pageSize: 20 })
 })
@@ -120,14 +123,14 @@ test('paginates using backend flags and distinguishes an empty page from an empt
   const { requests } = setup((config) =>
     sessionPage(config.params.pageNumber === 1 ? [session] : [], config.params.pageNumber, 2),
   )
-  await screen.findByRole('heading', { name: session.title })
+  await screen.findAllByRole('heading', { name: session.title })
   expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
   expect(await screen.findByText('Trang này không có buổi phỏng vấn')).toBeInTheDocument()
   expect(screen.queryByText('Chưa có buổi phỏng vấn nào')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }))
-  await screen.findByRole('heading', { name: session.title })
+  await screen.findAllByRole('heading', { name: session.title })
   expect(requests.map((r) => r.params.pageNumber)).toEqual([1, 2, 1])
 })
 
@@ -167,7 +170,8 @@ test.each(['list', 'room'])(
     await waitFor(() => expect(requests.filter((r) => r.method === 'post')).toHaveLength(1))
     expect(buttons[0]).toHaveAttribute('aria-busy', 'true')
     for (const button of buttons) expect(button).toBeDisabled()
-    if (buttons[1]) expect(buttons[1]).not.toHaveAttribute('aria-busy')
+    // Nút cuối là của buổi thứ hai, không phải buổi đang bắt đầu.
+    if (buttons.length > 1) expect(buttons.at(-1)).not.toHaveAttribute('aria-busy')
     await act(async () => pending.resolve(startedSession))
     expect(await findLobby()).toBeInTheDocument()
     expect(JSON.parse(screen.getByTestId('navigation-state').textContent!).session).toMatchObject(
@@ -206,10 +210,11 @@ test.each([
     await act(async () =>
       sync.reject({ response: { status: 500, data: { message: 'Sync failed' } } }),
     )
-    const start = screen.queryByRole('button', { name: 'Bắt đầu' })
-    if (start) expect(start).toBeDisabled()
+    for (const start of screen.queryAllByRole('button', { name: 'Bắt đầu' })) {
+      expect(start).toBeDisabled()
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }))
-    if (place === 'list') expect(await screen.findByText('Đang diễn ra')).toBeInTheDocument()
+    if (place === 'list') expect(await screen.findAllByText('Đang diễn ra')).toHaveLength(2)
     else expect(await findLobby()).toBeInTheDocument()
     expect(requests.filter((r) => r.method === 'post')).toHaveLength(1)
   },
@@ -235,14 +240,14 @@ test.each([400, 403, 500])(
           ? 'Bạn không có quyền bắt đầu phiên phỏng vấn'
           : 'Không thể bắt đầu phiên phỏng vấn. Hãy thử lại',
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bắt đầu' })[0])
     expect(await findLobby()).toBeInTheDocument()
   },
 )
 
 test('does not send Start for malformed UUID', async () => {
   const { requests } = setup(() => sessionPage([{ ...session, sessionPublicId: 'invalid' }]))
-  const start = await screen.findByRole('button', { name: 'Bắt đầu' })
+  const [start] = await screen.findAllByRole('button', { name: 'Bắt đầu' })
   fireEvent.click(start)
   expect(requests.filter((r) => r.method === 'post')).toHaveLength(0)
 })

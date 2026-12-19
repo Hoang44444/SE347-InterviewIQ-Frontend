@@ -35,7 +35,8 @@ test('xoá phòng từ thẻ: gửi DELETE theo sessionPublicId rồi tải lạ
   )
   renderPage()
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Xoá Phòng A' }))
+  // Buổi chờ đầu tiên hiện cả ở khối xanh đêm lẫn trong danh sách; nút nào cũng xoá cùng một buổi.
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Xoá Phòng A' }))[0])
   const dialog = screen.getByRole('alertdialog', { name: 'Xoá buổi phỏng vấn?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Xoá buổi' }))
 
@@ -53,7 +54,7 @@ test('phiên đang diễn ra không có nút xoá', async () => {
   )
   renderPage()
 
-  await screen.findByRole('heading', { name: 'Phòng đang chạy' })
+  await screen.findAllByRole('heading', { name: 'Phòng đang chạy' })
   expect(screen.queryByRole('button', { name: /^Xoá / })).not.toBeInTheDocument()
 })
 
@@ -71,9 +72,9 @@ test('xoá phòng cuối cùng của trang sau thì lùi một trang', async () 
   )
   renderPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Xoá Phòng cuối' }))
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Xoá Phòng cuối' }))[0])
   fireEvent.click(screen.getByRole('button', { name: 'Xoá buổi' }))
 
-  expect(await screen.findByRole('heading', { name: 'Phòng đầu' })).toBeInTheDocument()
+  expect(await screen.findAllByRole('heading', { name: 'Phòng đầu' })).toHaveLength(2)
   await waitFor(() => expect(requests.at(-1)?.params).toMatchObject({ pageNumber: 1 }))
 })

@@ -151,7 +151,8 @@ export function InterviewListPage() {
   const isPaged = !!page && (page.totalPages > 1 || page.hasPrevious || page.hasNext)
   const matchesFilter = (status: InterviewSessionStatus) =>
     filter === 'PROBLEM' ? status === 'FAILED' || status === 'CANCELLED' : status === filter
-  // Buổi đầu tiên đang chờ đã nằm trong khối xanh đêm, nên nhóm "Đang chờ bạn" chỉ liệt kê các buổi sau nó.
+  // Danh sách luôn đủ mọi buổi của trang, kể cả buổi đang được làm nổi trong khối xanh đêm:
+  // tổng các nhóm phải khớp với tổng số ở đường đi, để "Xem tất cả" đúng là tất cả.
   const groups = filter
     ? [
         {
@@ -161,7 +162,7 @@ export function InterviewListPage() {
         },
       ]
     : [
-        { title: 'Đang chờ bạn', total: waiting.length, sessions: waiting.slice(1) },
+        { title: 'Đang chờ bạn', total: waiting.length, sessions: waiting },
         { title: 'Các buổi khác', total: finished.length, sessions: finished },
       ].filter((group) => group.sessions.length > 0)
 
