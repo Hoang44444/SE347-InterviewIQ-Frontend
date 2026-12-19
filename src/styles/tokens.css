@@ -178,6 +178,8 @@
    * Cùng nhịp 1.2s linear với chart-draw để hai biểu đồ vẽ giống nhau.
    */
   --animate-chart-wipe: chart-wipe 1.2s linear both;
+  /* Cột của biểu đồ cột mọc từ đáy lên (origin-bottom), độ trễ từng cột đặt inline để chạy lần lượt. */
+  --animate-chart-rise: chart-rise 0.6s var(--ease-out-soft) both;
 
   /* Nét tự vẽ: phần tử cần pathLength={1}. Dùng chung cho dấu tick toast và biểu đồ. */
   @keyframes stroke-draw {
@@ -201,6 +203,12 @@
   @keyframes chart-fade {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes chart-rise {
+    from {
+      transform: scaleY(0);
     }
   }
 

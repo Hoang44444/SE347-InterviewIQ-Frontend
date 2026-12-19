@@ -128,16 +128,19 @@ export function AdminQuestionBankPage() {
           />
         )
       ) : (
-        <div aria-busy={isRefreshing} className={cn(isRefreshing && 'opacity-60 transition')}>
-          <SystemQuestionTable
-            items={items}
-            disabled={bank.isSaving || isRefreshing}
-            onEdit={(item) => setForm({ mode: 'edit', item })}
-            onDelete={(item) => {
-              setDeleteError('')
-              setPendingDelete(item)
-            }}
-          />
+        // Lớp ngoài nổi lên một lần khi danh sách về; lớp trong mờ đi khi đổi lọc hay đổi trang.
+        <div className="animate-rise-in">
+          <div aria-busy={isRefreshing} className={cn(isRefreshing && 'opacity-60 transition')}>
+            <SystemQuestionTable
+              items={items}
+              disabled={bank.isSaving || isRefreshing}
+              onEdit={(item) => setForm({ mode: 'edit', item })}
+              onDelete={(item) => {
+                setDeleteError('')
+                setPendingDelete(item)
+              }}
+            />
+          </div>
         </div>
       )}
 
