@@ -5,13 +5,21 @@ import type { ApiError } from '@/types/api'
 import type { InterviewSession } from '@/types/interview'
 import { isSessionId } from '@/utils/sessionId'
 
+export const NO_QUESTIONS_MESSAGE = 'Buổi này chưa có câu hỏi. Hãy sinh câu hỏi trước khi bắt đầu.'
+
 /** Khoá đồng bộ trước render, dùng chung cho danh sách và phòng thật. */
 export function useStartInterviewSession({
   reload,
   onStarted,
+  onMissingQuestions,
 }: {
   reload: () => Promise<void>
   onStarted: (session: InterviewSession) => void
+  /**
+   * Phiên chưa có câu hỏi thì không gọi Start: phiên đã chạy thì không sinh câu hỏi
+   * được nữa và kẹt lại. Không truyền thì hook tự báo lỗi tại chỗ.
+   */
+  onMissingQuestions?: (session: InterviewSession) => void
 }) {
   const [startingId, setStartingId] = useState<string | null>(null)
   const [isSynchronizing, setIsSynchronizing] = useState(false)
@@ -73,6 +81,14 @@ export function useStartInterviewSession({
     setStartingId(session.sessionPublicId)
     setError('')
     try {
+      // Số câu ở danh sách là số câu dự kiến lúc tạo, không phải số câu đã sinh: hỏi lại máy chủ.
+      const questions = await interviewService.getQuestions(session.sessionPublicId)
+      if (!activeRef.current || lifecycle !== lifecycleRef.current) return
+      if (questions.length === 0) {
+        if (onMissingQuestions) onMissingQuestions(session)
+        else setError(NO_QUESTIONS_MESSAGE)
+        return
+      }
       const result = await interviewService.startSession(session.sessionPublicId)
       if (!activeRef.current || lifecycle !== lifecycleRef.current) return
       startedRef.current.add(result.sessionPublicId)

@@ -481,16 +481,23 @@ export function InterviewRoom({
   }
 
   if (!interview || questions.length === 0) {
+    // Phiên đã chạy mà không có câu hỏi (bắt đầu trước khi sinh xong): máy chủ chỉ sinh câu hỏi
+    // cho phiên chưa bắt đầu nên buổi này không cứu được, chỉ còn cách tạo buổi mới.
     return (
       <Stack gap="lg">
         <PageHeader title={interview ? interview.title : 'Phòng phỏng vấn'} />
         <EmptyState
           title="Buổi này chưa có câu hỏi nào"
-          description="Phòng hiện chưa có câu hỏi để bắt đầu phỏng vấn."
+          description="Buổi đã được bắt đầu khi chưa có câu hỏi nên không làm tiếp được. Hệ thống sẽ tự huỷ buổi này sau 24 giờ kể từ lúc bắt đầu. Bạn có thể tạo buổi mới ngay."
           action={
-            <Link to={ROUTES.interviews} className={buttonClass({ variant: 'secondary' })}>
-              Về danh sách
-            </Link>
+            <Stack direction="row" gap="sm" className="flex-wrap justify-center">
+              <Link to={ROUTES.interviewNew} className={buttonClass()}>
+                Tạo buổi mới
+              </Link>
+              <Link to={ROUTES.interviews} className={buttonClass({ variant: 'secondary' })}>
+                Về danh sách
+              </Link>
+            </Stack>
           }
         />
       </Stack>

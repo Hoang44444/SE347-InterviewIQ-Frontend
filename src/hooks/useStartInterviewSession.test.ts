@@ -1,12 +1,25 @@
 import { act, renderHook } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
-import { useStartInterviewSession } from './useStartInterviewSession'
+import { NO_QUESTIONS_MESSAGE, useStartInterviewSession } from './useStartInterviewSession'
 
 import { interviewService } from '@/services/interviewService'
 import { deferred } from '@/test/interviewFixtures'
 import { session, startedSession } from '@/test/sessionFixtures'
-import type { InterviewSessionStatus } from '@/types/interview'
+import type { InterviewSessionStatus, Question } from '@/types/interview'
+
+const question: Question = {
+  id: 'q-1',
+  content: 'Câu hỏi?',
+  domain: 'TECHNICAL',
+  difficulty: 'EASY',
+}
+
+// Mặc định phiên đã có câu hỏi; test nào cần phiên trống thì tự đè lại.
+beforeEach(() => {
+  vi.restoreAllMocks()
+  vi.spyOn(interviewService, 'getQuestions').mockResolvedValue([question])
+})
 
 test('rechecks state and UUID in the handler before any network request', async () => {
   const post = vi.spyOn(interviewService, 'startSession')
@@ -77,4 +90,42 @@ test('failed conflict synchronization keeps even stale callbacks blocked; succes
   expect(result.current.isLocked).toBe(false)
   await act(async () => result.current.start(session))
   expect(onStarted).toHaveBeenCalledWith({ ...session, ...startedSession })
+})
+
+test('does not start a session that has no questions and hands it to onMissingQuestions', async () => {
+  vi.spyOn(interviewService, 'getQuestions').mockResolvedValue([])
+  const post = vi.spyOn(interviewService, 'startSession')
+  const onStarted = vi.fn()
+  const onMissingQuestions = vi.fn()
+  const { result } = renderHook(() =>
+    useStartInterviewSession({ reload: async () => {}, onStarted, onMissingQuestions }),
+  )
+  await act(async () => result.current.start(session))
+  expect(post).not.toHaveBeenCalled()
+  expect(onStarted).not.toHaveBeenCalled()
+  expect(onMissingQuestions).toHaveBeenCalledWith(session)
+  expect(result.current.isLocked).toBe(false)
+  expect(result.current.error).toBe('')
+})
+
+test('reports missing questions in place when no handler is given', async () => {
+  vi.spyOn(interviewService, 'getQuestions').mockResolvedValue([])
+  const post = vi.spyOn(interviewService, 'startSession')
+  const { result } = renderHook(() =>
+    useStartInterviewSession({ reload: async () => {}, onStarted: vi.fn() }),
+  )
+  await act(async () => result.current.start(session))
+  expect(post).not.toHaveBeenCalled()
+  expect(result.current.error).toBe(NO_QUESTIONS_MESSAGE)
+})
+
+test('a failed question check does not start the session', async () => {
+  vi.spyOn(interviewService, 'getQuestions').mockRejectedValue({ status: 500 })
+  const post = vi.spyOn(interviewService, 'startSession')
+  const { result } = renderHook(() =>
+    useStartInterviewSession({ reload: async () => {}, onStarted: vi.fn() }),
+  )
+  await act(async () => result.current.start(session))
+  expect(post).not.toHaveBeenCalled()
+  expect(result.current.error).toBe('Không thể bắt đầu phiên phỏng vấn. Hãy thử lại')
 })

@@ -14,7 +14,8 @@ import { PracticeBoard } from '@/components/interview/PracticeBoard'
 import { Button, buttonClass, EmptyState, PageHeader, Stack } from '@/components/ui'
 import { STAGE_FILTERS, type StageKey } from '@/constants/interviewStages'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { useStartInterviewSession } from '@/hooks/useStartInterviewSession'
+import { NO_QUESTIONS_MESSAGE, useStartInterviewSession } from '@/hooks/useStartInterviewSession'
+import { useToast } from '@/hooks/useToast'
 import { ROUTES } from '@/routes/paths'
 import { interviewService } from '@/services/interviewService'
 import type { ApiError, PageResult } from '@/types/api'
@@ -31,6 +32,7 @@ const WAITING_STATUSES: InterviewSessionStatus[] = ['CREATED', 'IN_PROGRESS']
 export function InterviewListPage() {
   useDocumentTitle('Phòng phỏng vấn')
   const navigate = useNavigate()
+  const toast = useToast()
   const [pageNumber, setPageNumber] = useState(1)
   const [page, setPage] = useState<PageResult<InterviewSession> | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -72,6 +74,11 @@ export function InterviewListPage() {
       )
       const state: InterviewRoomLocationState = { session }
       navigate(ROUTES.interviewRoom(session.sessionPublicId), { state })
+    },
+    // Phòng của phiên CREATED là nơi sinh câu hỏi: đưa người dùng tới đó thay vì bắt đầu.
+    onMissingQuestions: (session) => {
+      toast.info('Chưa có câu hỏi', NO_QUESTIONS_MESSAGE)
+      navigate(ROUTES.interviewRoom(session.sessionPublicId))
     },
   })
 
