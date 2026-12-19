@@ -1,4 +1,3 @@
-import { AdminNav } from '@/components/admin/AdminNav'
 import { AdminPagination } from '@/components/admin/AdminPagination'
 import { AdminUsersTable } from '@/components/admin/users/AdminUsersTable'
 import { Button, EmptyState, Input, PageHeader, Select, Skeleton, Stack } from '@/components/ui'
@@ -29,7 +28,6 @@ export function AdminUsersPage() {
         title="Quản lý người dùng"
         description="Danh sách tài khoản trong hệ thống. Trang này chỉ để xem."
       />
-      <AdminNav />
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <Input
@@ -61,10 +59,22 @@ export function AdminUsersPage() {
 
       {!page ? (
         isLoading && (
-          <div className="flex flex-col gap-2" role="status" aria-label="Đang tải danh sách">
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} className="h-14 w-full" />
-            ))}
+          // Cùng dáng với bảng thật (khung viền, hàng tiêu đề, hàng cao như hàng có avatar) để lúc
+          // dữ liệu về chỉ có chữ hiện ra, khung không đổi hình hay cao thêm.
+          <div
+            className="overflow-hidden rounded-card border border-border"
+            role="status"
+            aria-label="Đang tải danh sách"
+          >
+            <div className="h-10 bg-surface-sunken" />
+            <div className="divide-y divide-border">
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="flex h-16 items-center gap-3 px-4">
+                  <Skeleton className="size-8 rounded-full" />
+                  <Skeleton className="h-4 w-48" />
+                </div>
+              ))}
+            </div>
           </div>
         )
       ) : items.length === 0 ? (
@@ -80,22 +90,25 @@ export function AdminUsersPage() {
           }
         />
       ) : (
-        <div
-          aria-busy={isRefreshing}
-          className={cn(
-            'flex flex-col gap-4 transition-opacity duration-200',
-            isRefreshing && 'pointer-events-none opacity-50',
-          )}
-        >
-          <AdminUsersTable items={items} />
-          {(page.totalPages > 1 || page.hasPrevious || page.hasNext) && (
-            <AdminPagination
-              page={page}
-              label="Phân trang người dùng"
-              disabled={isLoading || !!loadError}
-              onChange={users.changePage}
-            />
-          )}
+        // Lớp ngoài nổi lên một lần khi danh sách về; lớp trong mờ đi khi đổi lọc hay đổi trang.
+        <div className="animate-rise-in">
+          <div
+            aria-busy={isRefreshing}
+            className={cn(
+              'flex flex-col gap-4 transition-opacity duration-200',
+              isRefreshing && 'pointer-events-none opacity-50',
+            )}
+          >
+            <AdminUsersTable items={items} />
+            {(page.totalPages > 1 || page.hasPrevious || page.hasNext) && (
+              <AdminPagination
+                page={page}
+                label="Phân trang người dùng"
+                disabled={isLoading || !!loadError}
+                onChange={users.changePage}
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

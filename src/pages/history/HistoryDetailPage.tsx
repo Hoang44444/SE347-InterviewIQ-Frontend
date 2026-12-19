@@ -154,7 +154,8 @@ export function HistoryDetailPage() {
     const from = tabs.findIndex((tab) => tab.id === activeTab)
     const to = tabs.findIndex((tab) => tab.id === next)
     setSlide(to > from ? 'next' : 'prev')
-    setSearchParams({ tab: next }, { replace: true })
+    // Đổi tab vẫn ở trang này: giữ nguyên vị trí cuộn, đừng để ScrollRestoration kéo về đầu.
+    setSearchParams({ tab: next }, { replace: true, preventScrollReset: true })
   }
 
   return (

@@ -114,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     storage.set(STORAGE_KEYS.accessToken, tokens.accessToken)
     storage.set(STORAGE_KEYS.refreshToken, tokens.refreshToken)
     setUser(nextUser)
+    return nextUser
   }, [])
 
   /*
@@ -123,12 +124,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const login = useCallback(
     async (payload: LoginPayload) => {
-      persist(await authService.login(payload), { email: payload.email.trim().toLowerCase() })
+      const signedIn = persist(await authService.login(payload), {
+        email: payload.email.trim().toLowerCase(),
+      })
       try {
         applyProfile(await userService.getMyProfile())
       } catch {
         // Đăng nhập đã thành công; thiếu hồ sơ chỉ làm lời chào dùng tên mặc định.
       }
+      return signedIn
     },
     [persist, applyProfile],
   )

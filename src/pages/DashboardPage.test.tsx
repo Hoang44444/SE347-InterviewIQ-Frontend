@@ -168,10 +168,13 @@ test('có điểm: ô số liệu, hai biểu đồ, chênh lệch và nhận x�
   expect(screen.getByText('-0,5')).toBeInTheDocument()
 
   expect(await screen.findByText(insight.overallFeedback)).toBeInTheDocument()
-  // Khối kết luận dựng dải số liệu từ chính các buổi trên biểu đồ xu hướng.
+  // Thẻ nhận xét dựng dòng lịch sử điểm tổng từ chính các buổi trên biểu đồ xu hướng.
   const panel = screen.getByRole('article')
-  expect(within(panel).getByText('Điểm tổng, 3 buổi gần nhất')).toBeInTheDocument()
-  expect(within(panel).getByText('+0,3')).toBeInTheDocument()
+  expect(
+    within(panel).getByText(
+      (_, element) => element?.tagName === 'P' && !!element.textContent?.startsWith('Điểm tổng'),
+    ),
+  ).toHaveTextContent(/4,8.*7,1.*7,4/)
   expect(screen.getByText('Thiếu ví dụ STAR')).toBeInTheDocument()
   // Nhận xét còn đúng với lịch sử: không có nút tạo lại
   expect(screen.queryByRole('button', { name: /nhận xét/ })).not.toBeInTheDocument()

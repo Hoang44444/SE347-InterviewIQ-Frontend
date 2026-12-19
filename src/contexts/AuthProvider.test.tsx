@@ -26,8 +26,8 @@ vi.mock('@/services/userService', async (importOriginal) => {
 const USER_ID = '3f1c2b9e-8a4d-4f6b-9c1e-2d7a5b0e4f11'
 
 /** JWT chỉ cần phần payload đọc được: FE không kiểm chữ ký. */
-function fakeAccessToken(): string {
-  const payload = btoa(JSON.stringify({ sub: USER_ID, role: 'USER' }))
+function fakeAccessToken(role: User['role'] = 'USER'): string {
+  const payload = btoa(JSON.stringify({ sub: USER_ID, role }))
   return `header.${payload}.signature`
 }
 
@@ -79,6 +79,21 @@ test('has the real name as soon as login resolves, without a reload', async () =
     email: PROFILE.email,
     fullName: 'Minh Anh',
   })
+})
+
+test('login resolves the signed-in user so the login page can pick the landing page', async () => {
+  vi.mocked(authService.login).mockResolvedValue({
+    accessToken: fakeAccessToken('ADMIN'),
+    refreshToken: 'refresh-token',
+  })
+  vi.mocked(userService.getMyProfile).mockResolvedValue(PROFILE)
+  const { result } = renderAuth()
+
+  const signedIn = await act(() =>
+    result.current.auth.login({ email: 'admin@interviewiq.dev', password: 'secret' }),
+  )
+
+  expect(signedIn).toMatchObject({ id: USER_ID, role: 'ADMIN' })
 })
 
 test('still logs in when the profile request fails', async () => {

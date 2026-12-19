@@ -4,6 +4,7 @@ import { cn } from '@/utils/cn'
 
 const WIDTH_CLASS = {
   page: 'max-w-page' /* nội dung chính, tương đương 72rem */,
+  wide: 'max-w-wide' /* dải tràn ngang như chân trang, 88rem */,
   form: 'max-w-form' /* form hẹp như đăng nhập */,
   prose: 'max-w-text' /* đoạn văn bản dài */,
 } as const

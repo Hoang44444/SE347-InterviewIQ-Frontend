@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { AdminNav } from '@/components/admin/AdminNav'
 import { AdminPagination } from '@/components/admin/AdminPagination'
 import { LlmBreakdownTable } from '@/components/admin/llmUsage/LlmBreakdownTable'
 import { LlmDailyChart } from '@/components/admin/llmUsage/LlmDailyChart'
@@ -70,7 +69,6 @@ export function AdminLlmUsagePage() {
           />
         }
       />
-      <AdminNav />
 
       <LlmUserPicker
         selected={selectedUser}
@@ -84,38 +82,47 @@ export function AdminLlmUsagePage() {
 
       {!summary ? (
         usage.isLoading && (
-          <div
-            className="grid grid-cols-2 gap-3 lg:grid-cols-5"
-            role="status"
-            aria-label="Đang tải số liệu"
-          >
-            {Array.from({ length: 5 }, (_, index) => (
-              <Skeleton key={index} className="h-20" />
-            ))}
+          // Giữ chỗ cả ô số liệu lẫn biểu đồ, gần đúng cỡ thật: thiếu khung biểu đồ thì lúc số liệu
+          // về, mục "Lượt gọi gần đây" bên dưới bị đẩy xuống vài trăm px, nhìn giật.
+          <div className="flex flex-col gap-6" role="status" aria-label="Đang tải số liệu">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton key={index} className="h-20" />
+              ))}
+            </div>
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-8 w-40" />
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-4 w-full" />
+            </div>
           </div>
         )
       ) : (
-        <div
-          aria-busy={usage.isLoading}
-          className={cn(
-            'flex flex-col gap-6 transition-opacity duration-200',
-            usage.isLoading && 'opacity-50',
-          )}
-        >
-          <LlmStatCards totals={summary.totals} />
-          <LlmDailyChart daily={summary.daily} />
-          <div className="grid gap-6 xl:grid-cols-2">
-            <LlmBreakdownTable
-              title="Theo mục đích"
-              keyHeader="Mục đích"
-              rows={summary.byPurpose}
-              renderKey={purposeLabel}
-            />
-            <LlmBreakdownTable
-              title="Theo nhà cung cấp / model"
-              keyHeader="Model"
-              rows={summary.byModel}
-            />
+        // Lớp ngoài nổi lên một lần khi số liệu về; lớp trong mờ đi khi đổi khoảng ngày. Tách hai lớp
+        // vì rise-in giữ opacity 1 sau khi chạy, đặt chung sẽ đè mất hiệu ứng mờ.
+        <div className="animate-rise-in">
+          <div
+            aria-busy={usage.isLoading}
+            className={cn(
+              'flex flex-col gap-6 transition-opacity duration-200',
+              usage.isLoading && 'opacity-50',
+            )}
+          >
+            <LlmStatCards totals={summary.totals} />
+            <LlmDailyChart daily={summary.daily} />
+            <div className="grid gap-6 xl:grid-cols-2">
+              <LlmBreakdownTable
+                title="Theo mục đích"
+                keyHeader="Mục đích"
+                rows={summary.byPurpose}
+                renderKey={purposeLabel}
+              />
+              <LlmBreakdownTable
+                title="Theo nhà cung cấp / model"
+                keyHeader="Model"
+                rows={summary.byModel}
+              />
+            </div>
           </div>
         </div>
       )}

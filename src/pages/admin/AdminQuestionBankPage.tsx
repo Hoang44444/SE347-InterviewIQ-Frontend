@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { AdminNav } from '@/components/admin/AdminNav'
 import { SystemQuestionFormDialog, SystemQuestionTable } from '@/components/admin/questionBank'
 import { BankFilters, BankPagination } from '@/components/questionBank'
 import {
@@ -70,7 +69,6 @@ export function AdminQuestionBankPage() {
         description="Bộ câu hỏi dùng chung cho mọi người dùng khi chuẩn bị phiên phỏng vấn."
         actions={<Button onClick={() => setForm({ mode: 'create' })}>Thêm câu hỏi</Button>}
       />
-      <AdminNav />
 
       <BankFilters
         idPrefix="admin-bank"
@@ -130,16 +128,19 @@ export function AdminQuestionBankPage() {
           />
         )
       ) : (
-        <div aria-busy={isRefreshing} className={cn(isRefreshing && 'opacity-60 transition')}>
-          <SystemQuestionTable
-            items={items}
-            disabled={bank.isSaving || isRefreshing}
-            onEdit={(item) => setForm({ mode: 'edit', item })}
-            onDelete={(item) => {
-              setDeleteError('')
-              setPendingDelete(item)
-            }}
-          />
+        // Lớp ngoài nổi lên một lần khi danh sách về; lớp trong mờ đi khi đổi lọc hay đổi trang.
+        <div className="animate-rise-in">
+          <div aria-busy={isRefreshing} className={cn(isRefreshing && 'opacity-60 transition')}>
+            <SystemQuestionTable
+              items={items}
+              disabled={bank.isSaving || isRefreshing}
+              onEdit={(item) => setForm({ mode: 'edit', item })}
+              onDelete={(item) => {
+                setDeleteError('')
+                setPendingDelete(item)
+              }}
+            />
+          </div>
         </div>
       )}
 

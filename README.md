@@ -22,8 +22,6 @@ cp .env.example .env # tạo file biến môi trường
 npm run dev          # dev server tại http://localhost:5173
 ```
 
-Mở `http://localhost:5173/design-system` để xem toàn bộ token và component dùng chung.
-
 Dùng Node 24 (ghi trong `.nvmrc`, CI và Docker cùng dùng bản này).
 
 ## Chạy bằng Docker
@@ -81,7 +79,7 @@ Mục tiêu: năm luồng nghiệp vụ làm song song vẫn ra **một** giao d
 ## Bốn quy tắc bắt buộc
 
 1. **Không hardcode màu.** Không viết `#2563eb`, `bg-blue-600`, `text-gray-500`. Dùng token: `bg-brand-600`, `text-content-muted`. ESLint chặn cả ba cách viết sai này.
-2. **Không tự viết lại component đã có.** Mở `/design-system` xem trước. Cần biến thể mới thì sửa component trong `src/components/ui/`, đừng copy ra chỗ khác.
+2. **Không tự viết lại component đã có.** Xem `src/components/ui/index.ts` trước. Cần biến thể mới thì sửa component trong `src/components/ui/`, đừng copy ra chỗ khác.
 3. **Import qua barrel.** `import { Button, Modal } from '@/components/ui'` — không trỏ thẳng vào từng file.
 4. **Không tự chế khoảng cách.** Dùng `Stack`/`Card`, hoặc gọi token trực tiếp (`gap-(--space-lg)`). ESLint chặn các bước lệch nhịp.
 
@@ -165,8 +163,6 @@ Thang số của Tailwind vẫn dùng được cho việc căn chỉnh vặt, nh
 
 Rào nằm ở `eslint.config.js`, hằng số `ALLOWED_STEPS`. Thiếu bước thì **thêm token vào `tokens.css`** rồi gọi bằng tên, đừng nới rào.
 
-Thang này xem được bằng mắt ở `/design-system`, mục *Khoảng cách* — thanh màu vẽ bằng `var(--space-*)` lấy thẳng từ token, nên bảng đó không thể nói dối.
-
 ### Lớp xếp chồng
 
 `--z-navbar` < `--z-dropdown` < `--z-modal` < `--z-toast`, khai báo ở `:root` trong `tokens.css`, dùng qua `z-[var(--z-toast)]`.
@@ -235,8 +231,7 @@ src/
 ├── layouts/         # Khung trang dùng <Outlet />: MainLayout, AuthLayout
 ├── pages/           # Mỗi route một page component
 │   ├── auth/        # LoginPage, RegisterPage
-│   ├── interview/   # InterviewListPage, InterviewRoomPage
-│   └── DesignSystemPage.tsx   # trang tra cứu design system
+│   └── interview/   # InterviewListPage, InterviewRoomPage
 ├── routes/          # AppRoutes, ProtectedRoute, paths.ts
 ├── services/        # apiClient (interceptor) + service theo domain
 ├── styles/          # tokens.css (design token) + index.css (global)
