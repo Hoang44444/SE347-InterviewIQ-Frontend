@@ -13,11 +13,7 @@ const SKILL_GROUPS: { key: keyof CvParsedData['skills']; label: string }[] = [
 ]
 
 function SectionTitle({ children }: { children: string }) {
-  return (
-    <h3 className="text-xs font-semibold tracking-wide text-content-subtle uppercase">
-      {children}
-    </h3>
-  )
+  return <h3 className="text-xs font-bold tracking-wide text-content uppercase">{children}</h3>
 }
 
 /** Một ý thì để đoạn văn, nhiều ý thì gạch đầu dòng cho mắt có chỗ dừng. */
