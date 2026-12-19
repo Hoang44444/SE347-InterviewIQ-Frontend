@@ -43,6 +43,14 @@ export interface LlmUsageSummary {
   daily: LlmUsageDaily[]
 }
 
+/** Người dùng đã gọi LLM (lượt gọi của request hoặc job chấm điểm của họ). */
+export interface LlmUsageUser {
+  /** publicId */
+  id: string
+  email: string
+  fullName: string
+}
+
 /** Một lượt gọi LLM. Không có prompt hay kết quả, chỉ có số token. */
 export interface LlmUsageLog {
   id: number
@@ -54,6 +62,8 @@ export interface LlmUsageLog {
   outputTokens: number | null
   latencyMs: number
   success: boolean
+  /** null khi không biết ai gọi (lượt gọi cũ, không đăng nhập, hoặc tài khoản đã xoá). */
+  user: LlmUsageUser | null
   /** null khi lượt gọi lỗi hoặc model chưa có giá. */
   estimatedCostUsd: number | null
 }
@@ -65,6 +75,8 @@ export interface LlmUsageLogFilter {
   purpose: string
   /** '' = tất cả. */
   success: '' | 'true' | 'false'
+  /** publicId của người dùng; '' = mọi người dùng. */
+  userId: string
 }
 
 /** Một dòng của bảng người dùng (GET /admin/users). */
