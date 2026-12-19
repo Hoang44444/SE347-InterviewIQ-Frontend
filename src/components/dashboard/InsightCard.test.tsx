@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
 import { InsightCard, type InsightCardProps } from './InsightCard'
@@ -42,16 +43,25 @@ function session(day: number, overallScore: number): InterviewStatsSession {
 
 function renderCard(props: Partial<InsightCardProps> = {}) {
   render(
-    <InsightCard
-      state={state}
-      isLoading={false}
-      loadError=""
-      onReload={vi.fn()}
-      onRefresh={vi.fn()}
-      isRefreshing={false}
-      refreshError=""
-      {...props}
-    />,
+    <MemoryRouter>
+      <InsightCard
+        state={state}
+        isLoading={false}
+        loadError=""
+        onReload={vi.fn()}
+        onRefresh={vi.fn()}
+        isRefreshing={false}
+        refreshError=""
+        {...props}
+      />
+    </MemoryRouter>,
+  )
+}
+
+/** Dòng lịch sử điểm tổng: một đoạn văn chia nhiều span, nên tìm theo nội dung cả đoạn. */
+function scoreHistory() {
+  return screen.queryByText(
+    (_, element) => element?.tagName === 'P' && !!element.textContent?.startsWith('Điểm tổng'),
   )
 }
 
@@ -71,18 +81,27 @@ test('mặc định chỉ hiện kết luận và tiêu đề; mở chi tiết m
   expect(screen.getByRole('button', { name: 'Thu gọn' })).toHaveAttribute('aria-expanded', 'true')
 })
 
-test('dải số liệu lấy từ buổi đầu, buổi gần nhất và buổi liền trước', () => {
+test('điểm tổng các buổi gần nhất hiện thành một dòng lịch sử, buổi mới nhất đậm', () => {
   renderCard({ trend: [session(1, 5.3), session(6, 7), session(12, 7.8)] })
 
-  expect(screen.getByText('Điểm tổng, 3 buổi gần nhất')).toBeInTheDocument()
-  expect(screen.getByText('5,3 → 7,8')).toBeInTheDocument()
-  expect(screen.getByText('+0,8')).toBeInTheDocument()
+  const line = scoreHistory()
+  expect(line).toHaveTextContent(/5,3.*7.*7,8/)
+  expect(screen.getByText('7,8')).toHaveClass('font-semibold')
 })
 
-test('không có trend (đang lọc theo ngày) thì bỏ dải số liệu, vẫn đủ ba phần nhận xét', () => {
+test('kế hoạch buổi tới có lối mở buổi luyện mới', () => {
   renderCard()
 
-  expect(screen.queryByText(/buổi gần nhất$/)).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Luyện buổi mới' })).toHaveAttribute(
+    'href',
+    '/interviews/new',
+  )
+})
+
+test('không có trend (đang lọc theo ngày) thì bỏ dòng lịch sử điểm, vẫn đủ ba phần nhận xét', () => {
+  renderCard()
+
+  expect(scoreHistory()).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Đang làm tốt' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Cần cải thiện' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Buổi tới, hãy thử' })).toBeInTheDocument()

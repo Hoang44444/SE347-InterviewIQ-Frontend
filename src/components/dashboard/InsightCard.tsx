@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react'
 
-import { Button, Card, Spinner } from '@/components/ui'
+import { Link } from 'react-router-dom'
+
+import { Button, buttonClass, Card, Spinner } from '@/components/ui'
 import { FEEDBACK_CATEGORY_LABEL } from '@/constants/scoring'
+import { ROUTES } from '@/routes/paths'
 import type {
   HistoryInsight,
   HistoryInsightState,
@@ -28,48 +31,6 @@ export interface InsightCardProps {
   trend?: InterviewStatsSession[]
 }
 
-/** Nút chính đảo màu trên khối xanh đêm. */
-const ON_INK_BUTTON = 'bg-white text-brand-600 hover:bg-white/90 focus-visible:outline-white'
-
-/**
- * Tách câu đầu của nhận xét làm câu kết luận. Câu kết thúc ở dấu chấm, chấm than
- * hoặc hỏi theo sau là chữ hoa, nên số thập phân như "5.3" không bị cắt nhầm.
- */
-function splitVerdict(text: string): { verdict: string; rest: string } {
-  const trimmed = text.trim()
-  const match = /^(.+?[.!?])\s+(?=\p{Lu})/u.exec(trimmed)
-  if (!match) return { verdict: trimmed, rest: '' }
-  return { verdict: match[1], rest: trimmed.slice(match[0].length) }
-}
-
-function formatDelta(value: number): string {
-  const rounded = Math.round(value * 10) / 10
-  if (rounded === 0) return '0'
-  return `${rounded > 0 ? '+' : '−'}${formatScore(Math.abs(rounded))}`
-}
-
-function TrendFigures({ trend }: { trend: InterviewStatsSession[] }) {
-  const first = trend[0]
-  const latest = trend[trend.length - 1]
-  const previous = trend[trend.length - 2]
-  return (
-    <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-4 tabular-nums">
-      <div className="flex flex-col-reverse gap-1">
-        <dt className="text-sm text-white/60">Điểm tổng, {trend.length} buổi gần nhất</dt>
-        <dd className="text-3xl font-extrabold tracking-tighter">
-          {formatScore(first.overallScore)} → {formatScore(latest.overallScore)}
-        </dd>
-      </div>
-      <div className="flex flex-col-reverse gap-1">
-        <dt className="text-sm text-white/60">So với buổi trước</dt>
-        <dd className="text-3xl font-extrabold tracking-tighter">
-          {formatDelta(latest.overallScore - previous.overallScore)}
-        </dd>
-      </div>
-    </dl>
-  )
-}
-
 function ChevronIcon({ isOpen }: { isOpen: boolean }) {
   return (
     <svg
@@ -87,31 +48,108 @@ function ChevronIcon({ isOpen }: { isOpen: boolean }) {
   )
 }
 
-function FeedbackColumn({
+/**
+ * Tách câu đầu của nhận xét làm câu kết luận. Câu kết thúc ở dấu chấm, chấm than
+ * hoặc hỏi theo sau là chữ hoa, nên số thập phân như "5.3" không bị cắt nhầm.
+ */
+function splitVerdict(text: string): { verdict: string; rest: string } {
+  const trimmed = text.trim()
+  const match = /^(.+?[.!?])\s+(?=\p{Lu})/u.exec(trimmed)
+  if (!match) return { verdict: trimmed, rest: '' }
+  return { verdict: match[1], rest: trimmed.slice(match[0].length) }
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-0.5 size-5 shrink-0 text-success-700"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.5 2.5L16 9.5" />
+    </svg>
+  )
+}
+
+function FixIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="mt-0.5 size-5 shrink-0 text-warning-700"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5M12 16.5h.01" />
+    </svg>
+  )
+}
+
+/**
+ * Điểm tổng các buổi gần nhất thành một dòng chữ, buổi mới nhất đậm. Thay cho một con số
+ * khổng lồ: người đọc thấy cả hướng đi lẫn điểm hiện tại mà không tranh chỗ với câu kết luận.
+ */
+function ScoreHistory({ trend }: { trend: InterviewStatsSession[] }) {
+  return (
+    <p className="text-sm text-content-muted tabular-nums">
+      Điểm tổng{' '}
+      {trend.map((session, index) => (
+        <span key={session.id}>
+          {index > 0 && (
+            <span aria-hidden className="px-1 text-content-subtle">
+              →
+            </span>
+          )}
+          {index > 0 && <span className="sr-only">, rồi </span>}
+          <span className={cn(index === trend.length - 1 && 'font-semibold text-content')}>
+            {formatScore(session.overallScore)}
+          </span>
+        </span>
+      ))}
+    </p>
+  )
+}
+
+function FeedbackList({
   title,
+  icon,
   items,
   showDetails,
 }: {
   title: string
+  icon: ReactNode
   items: InsightFeedbackItem[]
   showDetails: boolean
 }) {
   return (
-    <section className="flex flex-col gap-4 p-6 md:p-8">
-      <h3 className="text-sm font-semibold tracking-wide text-content-subtle uppercase">{title}</h3>
+    <section className="flex flex-col gap-3">
+      <h3 className="font-semibold text-content">{title}</h3>
       {items.length === 0 ? (
         <p className="text-sm text-content-subtle">Chưa có.</p>
       ) : (
-        <ul className={cn('flex flex-col', showDetails ? 'gap-6' : 'gap-4')}>
+        <ul className="flex flex-col gap-3">
           {items.map((item) => (
-            <li key={`${item.category}-${item.title}`} className="flex flex-col gap-1">
-              <p className="text-xs text-content-subtle">
-                {FEEDBACK_CATEGORY_LABEL[item.category] ?? item.category}
-              </p>
-              <p className="font-semibold text-balance text-content">{item.title}</p>
-              {showDetails && item.description && (
-                <p className="text-sm text-content-muted">{item.description}</p>
-              )}
+            <li key={`${item.category}-${item.title}`} className="flex gap-3">
+              {icon}
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="text-pretty text-content">{item.title}</p>
+                <p className="text-sm text-content-subtle">
+                  {FEEDBACK_CATEGORY_LABEL[item.category] ?? item.category}
+                </p>
+                {showDetails && item.description && (
+                  <p className="mt-1 text-sm text-content-muted">{item.description}</p>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -120,25 +158,10 @@ function FeedbackColumn({
   )
 }
 
-function TargetIcon() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-5 shrink-0 text-brand-600"
-    >
-      <circle cx="12" cy="12" r="8" />
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 12l7-7M16 5h3v3" />
-    </svg>
-  )
-}
-
+/**
+ * Kế hoạch cho buổi tới trong khối Night Ink, nơi duy nhất có nền đặc trên thẻ: đây là việc
+ * người dùng cần làm tiếp, nên nó được nhấn và đi kèm nút mở buổi luyện mới.
+ */
 function NextSession({
   items,
   showDetails,
@@ -148,22 +171,36 @@ function NextSession({
 }) {
   if (items.length === 0) return null
   return (
-    <section className="flex flex-col gap-4 border-t border-border p-6 md:flex-row md:gap-8 md:p-8">
-      <h3 className="flex shrink-0 items-center gap-2 self-start font-semibold text-content md:w-40">
-        <TargetIcon />
-        Buổi tới, hãy thử
-      </h3>
-      <ol className="flex min-w-0 flex-col gap-4">
-        {items.map((item) => (
-          <li key={item.title} className="flex flex-col gap-1">
-            <p className="font-semibold text-balance text-content">{item.title}</p>
-            {showDetails && item.description && (
-              <p className="max-w-prose text-sm text-content-muted">{item.description}</p>
-            )}
+    <aside className="m-2 flex flex-col gap-6 rounded-card bg-brand-600 p-6 text-white md:p-8 lg:col-span-2 lg:self-start">
+      <h3 className="font-semibold">Buổi tới, hãy thử</h3>
+      <ol className="flex flex-col gap-4">
+        {items.map((item, index) => (
+          <li key={item.title} className="flex gap-3">
+            <span
+              aria-hidden
+              className="flex size-6 shrink-0 items-center justify-center rounded-full border border-white/30 text-xs font-semibold tabular-nums"
+            >
+              {index + 1}
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-medium text-pretty">{item.title}</p>
+              {showDetails && item.description && (
+                <p className="text-sm text-white/80">{item.description}</p>
+              )}
+            </div>
           </li>
         ))}
       </ol>
-    </section>
+      <Link
+        to={ROUTES.interviewNew}
+        className={cn(
+          buttonClass({ size: 'sm' }),
+          'self-start bg-white text-brand-600 hover:bg-white/90 focus-visible:outline-white',
+        )}
+      >
+        Luyện buổi mới
+      </Link>
+    </aside>
   )
 }
 
@@ -176,8 +213,9 @@ interface InsightReportProps {
 }
 
 /**
- * Bản nhận xét đã có. Mặc định chỉ hiện kết luận, số liệu và các tiêu đề để
- * lướt một lượt là nắm được; đoạn tóm tắt và mô tả từng ý nằm sau một nút chung.
+ * Bản nhận xét đã có: thẻ trắng yên tĩnh, câu kết luận ở cỡ chữ đọc kèm dòng lịch sử điểm,
+ * điểm mạnh và điểm cần sửa thành hai cột, kế hoạch buổi tới trong khối Night Ink. Đoạn tóm
+ * tắt và mô tả từng ý nằm sau một nút chung để lướt một lượt là nắm được.
  */
 function InsightReport({ insight, isStale, trend, action, status }: InsightReportProps) {
   const [showDetails, setShowDetails] = useState(false)
@@ -189,53 +227,69 @@ function InsightReport({ insight, isStale, trend, action, status }: InsightRepor
     )
 
   return (
-    <article className="overflow-hidden rounded-panel border border-border bg-surface">
-      <div className="bg-brand-600 p-6 text-white md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold text-white">Nhận xét tổng hợp từ AI</h2>
-            <p className="text-sm text-white/60">
-              Dựa trên {insight.basedOnSessionCount} buổi · tạo lúc{' '}
-              {formatDateTime(insight.generatedAt)}
+    <article className="rounded-panel border border-border bg-surface">
+      <div className="grid lg:grid-cols-5">
+        <div
+          className={cn(
+            'flex flex-col gap-6 p-6 md:p-8',
+            insight.recommendations.length > 0 ? 'lg:col-span-3' : 'lg:col-span-5',
+          )}
+        >
+          <header className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 className="font-semibold text-content">Nhận xét tổng hợp từ AI</h2>
+              <p className="text-sm text-content-subtle">
+                Dựa trên {insight.basedOnSessionCount} buổi · tạo lúc{' '}
+                {formatDateTime(insight.generatedAt)}
+              </p>
+              {isStale && (
+                <p className="text-sm text-content-muted">Có buổi mới từ lần tạo trước</p>
+              )}
+            </div>
+            {action}
+          </header>
+
+          {status && <div className="flex flex-col gap-1">{status}</div>}
+
+          <div className="flex flex-col gap-2">
+            <p className="text-lg leading-relaxed font-medium text-pretty text-content">
+              {verdict}
             </p>
-            {isStale && <p className="text-sm text-white/80">Có buổi mới từ lần tạo trước</p>}
+            {trend && trend.length >= 2 && <ScoreHistory trend={trend} />}
+            {showDetails && rest && <p className="mt-2 text-content-muted">{rest}</p>}
           </div>
-          {action}
+
+          <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
+            <FeedbackList
+              title="Đang làm tốt"
+              icon={<CheckIcon />}
+              items={insight.strengths}
+              showDetails={showDetails}
+            />
+            <FeedbackList
+              title="Cần cải thiện"
+              icon={<FixIcon />}
+              items={insight.weaknesses}
+              showDetails={showDetails}
+            />
+          </div>
+
+          {hasDetails && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails((value) => !value)}
+            >
+              {showDetails ? 'Thu gọn' : 'Xem phân tích chi tiết'}
+              <ChevronIcon isOpen={showDetails} />
+            </Button>
+          )}
         </div>
-        <p className="mt-3 max-w-3xl text-2xl font-bold tracking-tighter text-balance md:text-3xl">
-          {verdict}
-        </p>
-        {showDetails && rest && <p className="mt-3 max-w-prose text-white/80">{rest}</p>}
-        {trend && trend.length >= 2 && <TrendFigures trend={trend} />}
+
+        <NextSession items={insight.recommendations} showDetails={showDetails} />
       </div>
-
-      {status && (
-        <div className="flex flex-col gap-1 border-b border-border px-6 py-4 md:px-8">{status}</div>
-      )}
-
-      <div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-        <FeedbackColumn title="Đang làm tốt" items={insight.strengths} showDetails={showDetails} />
-        <FeedbackColumn
-          title="Cần cải thiện"
-          items={insight.weaknesses}
-          showDetails={showDetails}
-        />
-      </div>
-      <NextSession items={insight.recommendations} showDetails={showDetails} />
-
-      {hasDetails && (
-        <div className="border-t border-border px-4 py-2 md:px-6">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={showDetails}
-            onClick={() => setShowDetails((value) => !value)}
-          >
-            {showDetails ? 'Thu gọn' : 'Xem phân tích chi tiết'}
-            <ChevronIcon isOpen={showDetails} />
-          </Button>
-        </div>
-      )}
     </article>
   )
 }
@@ -314,12 +368,7 @@ export function InsightCard({
         trend={trend}
         action={
           canRefresh && (
-            <Button
-              size="sm"
-              isLoading={isRefreshing}
-              onClick={onRefresh}
-              className={ON_INK_BUTTON}
-            >
+            <Button size="sm" isLoading={isRefreshing} onClick={onRefresh}>
               Cập nhật nhận xét
             </Button>
           )
