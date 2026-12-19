@@ -4,6 +4,7 @@ import { computeHistoryStats, scoredItems } from './historyStats'
 
 import { MAX_SCORE, SCORE_FILL_CLASS, isResumable, scoreTone } from '@/constants/history'
 import { useCountUp } from '@/hooks/useCountUp'
+import { useInView } from '@/hooks/useInView'
 import { ROUTES } from '@/routes/paths'
 import type { InterviewHistoryItem } from '@/types/history'
 import { cn } from '@/utils/cn'
@@ -13,6 +14,8 @@ import { formatDate, formatScore } from '@/utils/format'
 const X_MIN = 4
 const X_MAX = 96
 const Y_TICKS = [MAX_SCORE, MAX_SCORE / 2, 0]
+/** Thời gian đường tự vẽ hết từ trái sang phải, cùng nhịp biểu đồ ở trang Tổng quan. */
+const DRAW_MS = 1200
 
 export interface ProgressMapProps {
   items: InterviewHistoryItem[]
@@ -70,6 +73,7 @@ interface MonthTick {
  * Chấm tô theo dải điểm như thanh điểm ở bảng bên dưới; đường nối và đường kẻ giữ màu trung tính.
  */
 export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMapProps) {
+  const { ref: plotRef, inView } = useInView<HTMLDivElement>()
   const stats = computeHistoryStats(items)
   const average = useCountUp(stats.average)
   const scored = scoredItems(items).reverse()
@@ -149,16 +153,24 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
         )}
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 rounded-panel bg-surface p-4 sm:p-6">
+      {/* Theo dõi cột luôn có mặt: khung biểu đồ chỉ hiện khi đã có điểm, có thể sau lần render đầu. */}
+      <div
+        ref={plotRef}
+        className="flex min-w-0 flex-col gap-4 rounded-panel bg-surface p-4 sm:p-6"
+      >
         {hasScores ? (
           <>
-            <div className="relative h-72">
-              <div className="absolute top-3 right-3 bottom-8 left-8">
+            <div className={cn('relative h-72', !inView && 'animations-paused')}>
+              {/* Đổi bộ lọc ra tập buổi khác thì gắn lại khung để biểu đồ vẽ lại từ đầu. */}
+              <div
+                key={points.map((point) => point.item.id).join()}
+                className="absolute top-3 right-3 bottom-8 left-8"
+              >
                 {Y_TICKS.map((tick) => (
                   <div
                     key={tick}
                     aria-hidden
-                    className="absolute inset-x-0 border-t border-border"
+                    className="animate-chart-fade absolute inset-x-0 border-t border-border"
                     style={{ bottom: `${(tick / MAX_SCORE) * 100}%` }}
                   >
                     <span className="absolute -left-8 w-6 -translate-y-1/2 text-right text-xs text-content-subtle tabular-nums">
@@ -170,7 +182,7 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                   <div
                     key={tick.label + tick.x}
                     aria-hidden
-                    className="absolute inset-y-0 border-l border-dashed border-border"
+                    className="animate-chart-fade absolute inset-y-0 border-l border-dashed border-border"
                     style={{ left: `${tick.x}%` }}
                   >
                     <span className="absolute top-full mt-2 -translate-x-1/2 text-xs whitespace-nowrap text-content-subtle">
@@ -192,7 +204,8 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                           y={-10}
                           width={100}
                           height={120}
-                          className="animate-wipe-in origin-left [transform-box:fill-box]"
+                          className="animate-chart-wipe origin-left [transform-box:fill-box]"
+                          style={{ animationDuration: `${DRAW_MS}ms` }}
                         />
                       </clipPath>
                     </defs>
@@ -206,7 +219,7 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                     />
                   </svg>
                 )}
-                {points.map((point, index) => {
+                {points.map((point) => {
                   const isSelected = point.item.id === selected?.item.id
                   return (
                     <button
@@ -218,10 +231,11 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                       className="absolute flex size-11 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-brand-600"
                       style={{ left: `${point.x}%`, bottom: `${point.y}%` }}
                     >
+                      {/* Chấm bật lên đúng lúc nét vẽ chạy tới nó: nét lộ ra đều theo trục ngang. */}
                       <span
-                        style={{ animationDelay: `${0.35 + index * 0.08}s` }}
+                        style={{ animationDelay: `${(point.x / 100) * DRAW_MS}ms` }}
                         className={cn(
-                          'animate-pop-in rounded-full transition-all duration-200',
+                          'animate-chart-pop rounded-full transition-all duration-200',
                           SCORE_FILL_CLASS[scoreTone(point.item.overallScore as number)],
                           isSelected ? 'size-4 ring-4 ring-brand-600/20' : 'size-3',
                         )}

@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 
-import {
-  CvConfirmDialog,
-  CvDetailPanel,
-  CvDropzone,
-  CvList,
-  CvUploadProgress,
-} from '@/components/cv'
+import { CvConfirmDialog, CvDetailPanel, CvDropzone, CvList } from '@/components/cv'
 import {
   Button,
   DeleteConfirmDialog,
@@ -222,16 +216,14 @@ export function CvPage() {
         description="Tải CV lên để hệ thống sinh câu hỏi sát với kỹ năng và kinh nghiệm của bạn."
       />
 
-      {upload.file ? (
-        <CvUploadProgress
-          file={upload.file}
-          stage={upload.stage}
-          progress={upload.progress}
-          onCancel={upload.cancel}
-        />
-      ) : (
-        <CvDropzone onFile={(file) => void upload.upload(file)} />
-      )}
+      <CvDropzone
+        file={upload.file}
+        stage={upload.stage}
+        progress={upload.progress}
+        error={upload.error}
+        onFile={(file) => void upload.upload(file)}
+        onCancel={upload.cancel}
+      />
 
       {upload.error && (
         <p role="alert" className="rounded-card bg-danger-50 px-4 py-3 text-sm text-danger-700">
