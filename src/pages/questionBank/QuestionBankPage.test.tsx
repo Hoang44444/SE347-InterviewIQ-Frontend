@@ -247,6 +247,8 @@ test('arrow keys and j/k change the question, but not while typing in the search
   vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   renderPage()
   await screen.findAllByText(bankItems[0].content)
+  // Chờ effect gắn lại bộ nghe phím theo danh sách vừa tải, rồi mới bấm.
+  await act(async () => {})
 
   fireEvent.keyDown(window, { key: 'ArrowDown' })
   expect(reader()).toHaveTextContent('Câu 2 / 4')
