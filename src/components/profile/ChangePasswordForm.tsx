@@ -146,12 +146,7 @@ export function ChangePasswordForm({ onChanged }: ChangePasswordFormProps) {
   return (
     <Card padding="lg">
       <Stack gap="md">
-        <div>
-          <h2 className="font-semibold text-content">Mật khẩu</h2>
-          <p className="mt-1 text-sm text-content-muted">
-            Đổi mật khẩu sẽ đăng xuất khỏi toàn bộ thiết bị, kể cả máy này.
-          </p>
-        </div>
+        <h2 className="font-semibold text-content">Mật khẩu</h2>
 
         {/* noValidate: tự báo lỗi dưới từng ô cho đồng bộ, không dùng bong bóng của trình duyệt. */}
         <form noValidate onSubmit={handleSubmit}>

@@ -146,12 +146,7 @@ export function ProfileInfoForm({ profile, onSaved }: ProfileInfoFormProps) {
   return (
     <Card padding="lg">
       <Stack gap="md">
-        <div>
-          <h2 className="font-semibold text-content">Thông tin cá nhân</h2>
-          <p className="mt-1 text-sm text-content-muted">
-            Họ tên hiện trong phòng phỏng vấn và trên báo cáo kết quả.
-          </p>
-        </div>
+        <h2 className="font-semibold text-content">Thông tin cá nhân</h2>
 
         {/* noValidate: tự báo lỗi dưới từng ô cho đồng bộ, không dùng bong bóng của trình duyệt. */}
         <form noValidate onSubmit={handleSubmit}>
