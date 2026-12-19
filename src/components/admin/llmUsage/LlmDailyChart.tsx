@@ -44,9 +44,9 @@ export function LlmDailyChart({ daily }: { daily: LlmUsageDaily[] }) {
           onChange={(next) => next && setMetric(next)}
         />
       </div>
-      {/* Đổi số liệu hoặc khoảng ngày thì gắn lại dải cột để biểu đồ vẽ lại từ đầu. */}
+      {/* Đổi số liệu, khoảng ngày hay người dùng thì gắn lại dải cột để biểu đồ vẽ lại từ đầu. */}
       <div
-        key={`${metric}-${daily.map((day) => day.day).join()}`}
+        key={`${metric}-${daily.map((day) => `${day.day}:${valueOf(day, metric)}`).join()}`}
         role="img"
         aria-label={`Biểu đồ ${unit} mỗi ngày, ${daily.length} ngày`}
         className={cn(

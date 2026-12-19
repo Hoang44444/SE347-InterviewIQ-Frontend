@@ -1,14 +1,17 @@
+import { useState } from 'react'
+
 import { AdminPagination } from '@/components/admin/AdminPagination'
 import { LlmBreakdownTable } from '@/components/admin/llmUsage/LlmBreakdownTable'
 import { LlmDailyChart } from '@/components/admin/llmUsage/LlmDailyChart'
 import { LlmLogsTable } from '@/components/admin/llmUsage/LlmLogsTable'
+import { LlmUserPicker } from '@/components/admin/llmUsage/LlmUserPicker'
 import { LlmStatCards } from '@/components/admin/llmUsage/LlmStatCards'
 import { PURPOSE_OPTIONS, purposeLabel } from '@/components/admin/llmUsage/labels'
 import { Button, EmptyState, PageHeader, Segmented, Select, Skeleton } from '@/components/ui'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { LLM_USAGE_RANGES, useLlmUsageLogs, useLlmUsageSummary } from '@/hooks/useLlmUsage'
 import { hasActiveLlmLogFilter } from '@/services/adminService'
-import type { LlmUsageLogFilter } from '@/types/admin'
+import type { LlmUsageLogFilter, LlmUsageUser } from '@/types/admin'
 import { cn } from '@/utils/cn'
 
 const RANGE_OPTIONS = LLM_USAGE_RANGES.map((days) => ({
@@ -38,10 +41,17 @@ function ErrorBox({ message, onRetry }: { message: string; onRetry: () => void }
 /** Quản trị: theo dõi token và chi phí ước tính của các lượt gọi LLM. */
 export function AdminLlmUsagePage() {
   useDocumentTitle('Chi phí LLM')
-  const usage = useLlmUsageSummary()
+  const [selectedUser, setSelectedUser] = useState<LlmUsageUser | null>(null)
+  const usage = useLlmUsageSummary(30, selectedUser?.id ?? '')
   const logs = useLlmUsageLogs()
   const { summary } = usage
   const logsFiltered = hasActiveLlmLogFilter(logs.filter)
+
+  function chooseUser(user: LlmUsageUser | null) {
+    setSelectedUser(user)
+    logs.applyFilter({ ...logs.filter, userId: user?.id ?? '' })
+  }
+
   const logsRefreshing = logs.isLoading && logs.page !== null
 
   return (
@@ -58,6 +68,12 @@ export function AdminLlmUsagePage() {
             onChange={(value) => value && usage.setDays(Number(value))}
           />
         }
+      />
+
+      <LlmUserPicker
+        selected={selectedUser}
+        onSelect={chooseUser}
+        onClear={() => chooseUser(null)}
       />
 
       {usage.error && (
@@ -154,7 +170,7 @@ export function AdminLlmUsagePage() {
               logsRefreshing && 'pointer-events-none opacity-50',
             )}
           >
-            <LlmLogsTable items={logs.items} />
+            <LlmLogsTable items={logs.items} onSelectUser={chooseUser} />
             {(logs.page.totalPages > 1 || logs.page.hasPrevious || logs.page.hasNext) && (
               <AdminPagination
                 page={logs.page}

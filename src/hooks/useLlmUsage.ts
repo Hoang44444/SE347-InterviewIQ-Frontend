@@ -9,7 +9,7 @@ export const LLM_USAGE_RANGES = [7, 30, 90] as const
 export type LlmUsageRange = (typeof LLM_USAGE_RANGES)[number]
 
 /** Tổng hợp chi phí theo khoảng ngày; tách khỏi bảng lượt gọi để đổi lọc không tải lại số tổng. */
-export function useLlmUsageSummary(initialDays: LlmUsageRange = 30) {
+export function useLlmUsageSummary(initialDays: LlmUsageRange = 30, userId = '') {
   const [days, setDaysState] = useState<number>(initialDays)
   const [summary, setSummary] = useState<LlmUsageSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -20,7 +20,7 @@ export function useLlmUsageSummary(initialDays: LlmUsageRange = 30) {
   useEffect(() => {
     const request = ++requestRef.current
     adminService
-      .getLlmUsageSummary(days)
+      .getLlmUsageSummary(days, userId)
       .then((result) => {
         if (request !== requestRef.current) return
         setSummary(result)
@@ -35,7 +35,7 @@ export function useLlmUsageSummary(initialDays: LlmUsageRange = 30) {
     return () => {
       requestRef.current += 1
     }
-  }, [days, reloadToken])
+  }, [days, userId, reloadToken])
 
   const setDays = useCallback((next: number) => {
     setIsLoading(true)
