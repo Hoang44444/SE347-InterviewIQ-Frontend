@@ -117,7 +117,9 @@ export function MainLayout() {
           <Outlet />
         </main>
       ) : (
-        <main className={isRoom ? 'flex-1 py-4' : 'flex-1 py-8'}>
+        // Trang thường cao ít nhất một màn hình: lúc đang tải (spinner, skeleton) trang ngắn hơn
+        // lúc có dữ liệu, nếu không giữ chỗ thì chân trang tối bị kéo lên rồi đẩy xuống, nhìn giật.
+        <main className={isRoom ? 'flex-1 py-4' : 'min-h-dvh flex-1 py-8'}>
           <Container>
             <Outlet />
           </Container>

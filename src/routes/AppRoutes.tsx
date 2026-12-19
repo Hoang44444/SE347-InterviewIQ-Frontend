@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, ScrollRestoration } from 'react-router-dom'
 
 import { AdminRoute } from './AdminRoute'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -29,47 +29,54 @@ import { InterviewRoomDemoPage } from '@/pages/interview/InterviewRoomDemoPage'
 
 export function AppRoutes() {
   return (
-    <Routes>
-      {/* Trang công khai */}
-      <Route element={<MainLayout />}>
-        <Route path={ROUTES.home} element={<HomePage />} />
-        {/* Bảng tra cứu design system, để mở cho cả team xem được */}
-        <Route path={ROUTES.designSystem} element={<DesignSystemPage />} />
-        {import.meta.env.DEV && (
-          <Route path={ROUTES.devInterviewRoom} element={<InterviewRoomDemoPage />} />
-        )}
-      </Route>
-
-      {/* Trang đăng nhập / đăng ký */}
-      <Route element={<AuthLayout />}>
-        <Route path={ROUTES.login} element={<LoginPage />} />
-        <Route path={ROUTES.register} element={<RegisterPage />} />
-        <Route path={ROUTES.registerVerify} element={<VerifyRegistrationPage />} />
-        <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
-      </Route>
-
-      {/* Trang cần đăng nhập */}
-      <Route element={<ProtectedRoute />}>
+    <>
+      {/*
+       * Sang trang mới thì cuộn về đầu, bấm Back thì về đúng chỗ cũ. Thiếu cái này, trang mới
+       * mở ở giữa chừng như trang trước và chân trang lọt vào màn hình rồi bị đẩy đi, nhìn giật.
+       */}
+      <ScrollRestoration />
+      <Routes>
+        {/* Trang công khai */}
         <Route element={<MainLayout />}>
-          <Route path={ROUTES.dashboard} element={<DashboardPage />} />
-          <Route path={ROUTES.cvs} element={<CvPage />} />
-          <Route path={ROUTES.interviews} element={<InterviewListPage />} />
-          <Route path={ROUTES.interviewNew} element={<CreateInterviewPage />} />
-          <Route path="/interviews/:id" element={<InterviewRoomPage />} />
-          <Route path={ROUTES.history} element={<HistoryPage />} />
-          <Route path="/history/:id" element={<HistoryDetailPage />} />
-          <Route path={ROUTES.questionBank} element={<QuestionBankPage />} />
-          <Route path={ROUTES.profile} element={<ProfilePage />} />
-          {/* Trang quản trị: chỉ ADMIN, USER thấy trang 404 */}
-          <Route element={<AdminRoute />}>
-            <Route path={ROUTES.adminUsers} element={<AdminUsersPage />} />
-            <Route path={ROUTES.adminLlmUsage} element={<AdminLlmUsagePage />} />
-            <Route path={ROUTES.adminQuestionBank} element={<AdminQuestionBankPage />} />
+          <Route path={ROUTES.home} element={<HomePage />} />
+          {/* Bảng tra cứu design system, để mở cho cả team xem được */}
+          <Route path={ROUTES.designSystem} element={<DesignSystemPage />} />
+          {import.meta.env.DEV && (
+            <Route path={ROUTES.devInterviewRoom} element={<InterviewRoomDemoPage />} />
+          )}
+        </Route>
+
+        {/* Trang đăng nhập / đăng ký */}
+        <Route element={<AuthLayout />}>
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.register} element={<RegisterPage />} />
+          <Route path={ROUTES.registerVerify} element={<VerifyRegistrationPage />} />
+          <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+        </Route>
+
+        {/* Trang cần đăng nhập */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<MainLayout />}>
+            <Route path={ROUTES.dashboard} element={<DashboardPage />} />
+            <Route path={ROUTES.cvs} element={<CvPage />} />
+            <Route path={ROUTES.interviews} element={<InterviewListPage />} />
+            <Route path={ROUTES.interviewNew} element={<CreateInterviewPage />} />
+            <Route path="/interviews/:id" element={<InterviewRoomPage />} />
+            <Route path={ROUTES.history} element={<HistoryPage />} />
+            <Route path="/history/:id" element={<HistoryDetailPage />} />
+            <Route path={ROUTES.questionBank} element={<QuestionBankPage />} />
+            <Route path={ROUTES.profile} element={<ProfilePage />} />
+            {/* Trang quản trị: chỉ ADMIN, USER thấy trang 404 */}
+            <Route element={<AdminRoute />}>
+              <Route path={ROUTES.adminUsers} element={<AdminUsersPage />} />
+              <Route path={ROUTES.adminLlmUsage} element={<AdminLlmUsagePage />} />
+              <Route path={ROUTES.adminQuestionBank} element={<AdminQuestionBankPage />} />
+            </Route>
           </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
   )
 }
