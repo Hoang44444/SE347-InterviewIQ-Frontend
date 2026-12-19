@@ -86,10 +86,7 @@ export function ProfilePage() {
 
   return (
     <Stack gap="lg">
-      <PageHeader
-        title="Hồ sơ cá nhân"
-        description="Thông tin này dùng để đăng nhập và hiện trên báo cáo kết quả phỏng vấn."
-      />
+      <PageHeader title="Hồ sơ cá nhân" />
 
       {isLoading ? (
         <div className="flex justify-center py-12">
