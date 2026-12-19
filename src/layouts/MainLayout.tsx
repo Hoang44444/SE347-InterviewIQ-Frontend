@@ -27,6 +27,13 @@ const NAV_ITEMS: NavItem[] = [
   { to: ROUTES.designSystem, label: 'Design system' },
 ]
 
+/** Navbar chưa hỗ trợ nhóm, nên nhóm "Quản trị" được ghi ngay trong nhãn. */
+const ADMIN_NAV_ITEMS: NavItem[] = [
+  { to: ROUTES.adminUsers, label: 'Quản trị · Người dùng' },
+  { to: ROUTES.adminLlmUsage, label: 'Quản trị · Chi phí LLM' },
+  { to: ROUTES.adminQuestionBank, label: 'Quản trị · Ngân hàng chung' },
+]
+
 export function MainLayout() {
   const { isAuthenticated, user, logout } = useAuth()
   const navigate = useNavigate()
@@ -61,7 +68,13 @@ export function MainLayout() {
         brand={<BrandLogo name={APP_NAME} />}
         variant={isHome ? 'glass' : 'solid'}
         brandTo={ROUTES.home}
-        items={isAuthenticated ? NAV_ITEMS : []}
+        items={
+          isAuthenticated
+            ? user?.role === 'ADMIN'
+              ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS]
+              : NAV_ITEMS
+            : []
+        }
         actions={
           isAuthenticated ? (
             <>

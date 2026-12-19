@@ -10,6 +10,7 @@ import type {
   SessionQuestions,
 } from '@/types/interview'
 import type { SaveToBankResult } from '@/types/questionBank'
+import type { BankSource } from '@/types/systemQuestionBank'
 import {
   describeFromBankError,
   describeSaveToBankError,
@@ -264,7 +265,10 @@ export function useSessionQuestions(sessionPublicId: string) {
 
   /** Thay toàn bộ bộ câu hỏi bằng các câu của ngân hàng, đúng thứ tự `itemPublicIds`. */
   const replaceFromBank = useCallback(
-    async (itemPublicIds: string[]): Promise<ReplaceFromBankOutcome | undefined> => {
+    async (
+      itemPublicIds: string[],
+      source?: BankSource,
+    ): Promise<ReplaceFromBankOutcome | undefined> => {
       if (opLock.current) return undefined
       opLock.current = true
       loadRef.current += 1
@@ -272,7 +276,9 @@ export function useSessionQuestions(sessionPublicId: string) {
       setGenerateError(null)
       setRegenerateFailure(null)
       try {
-        const result = await questionBankService.useInSession(sessionPublicId, itemPublicIds)
+        const result = source
+          ? await questionBankService.useInSession(sessionPublicId, itemPublicIds, source)
+          : await questionBankService.useInSession(sessionPublicId, itemPublicIds)
         if (activeRef.current) applyQuestions(result)
         return { ok: true }
       } catch (cause) {

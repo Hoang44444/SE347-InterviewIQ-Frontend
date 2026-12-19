@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 
+import { AdminRoute } from './AdminRoute'
 import { ProtectedRoute } from './ProtectedRoute'
 import { ROUTES } from './paths'
 
@@ -10,6 +11,9 @@ import { DesignSystemPage } from '@/pages/DesignSystemPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { AdminLlmUsagePage } from '@/pages/admin/AdminLlmUsagePage'
+import { AdminQuestionBankPage } from '@/pages/admin/AdminQuestionBankPage'
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
 import { CvPage } from '@/pages/cv/CvPage'
 import { HistoryDetailPage } from '@/pages/history/HistoryDetailPage'
 import { HistoryPage } from '@/pages/history/HistoryPage'
@@ -56,6 +60,12 @@ export function AppRoutes() {
           <Route path="/history/:id" element={<HistoryDetailPage />} />
           <Route path={ROUTES.questionBank} element={<QuestionBankPage />} />
           <Route path={ROUTES.profile} element={<ProfilePage />} />
+          {/* Trang quản trị: chỉ ADMIN, USER thấy trang 404 */}
+          <Route element={<AdminRoute />}>
+            <Route path={ROUTES.adminUsers} element={<AdminUsersPage />} />
+            <Route path={ROUTES.adminLlmUsage} element={<AdminLlmUsagePage />} />
+            <Route path={ROUTES.adminQuestionBank} element={<AdminQuestionBankPage />} />
+          </Route>
         </Route>
       </Route>
 
