@@ -288,6 +288,16 @@ export function ParsedDataEditor({ initial, onSave, onCancel }: ParsedDataEditor
                 })
               }
             />
+            <Input
+              label="Công nghệ"
+              hint={LIST_HINT}
+              value={item.technologies}
+              onChange={(event) =>
+                change({
+                  projects: updateAt(draft.projects, index, { technologies: event.target.value }),
+                })
+              }
+            />
           </Row>
         ))}
         <Button

@@ -46,6 +46,19 @@ async function withMessages<T>(request: Promise<T>, messages: Record<number, str
   }
 }
 
+/**
+ * Backend trước bản parser cv-v2 không trả `projects[].technologies`. Điền [] ở đây để
+ * component luôn nhận đúng kiểu, kể cả khi frontend lên trước hoặc chạy với backend cũ.
+ */
+function withProjectTechnologies<T extends Cv>(cv: T): T {
+  if (!cv.parsedData) return cv
+  const projects = cv.parsedData.projects.map((project) => ({
+    ...project,
+    technologies: (project as Partial<typeof project>).technologies ?? [],
+  }))
+  return { ...cv, parsedData: { ...cv.parsedData, projects } }
+}
+
 export const cvService = {
   /** Bước 1: xin backend "giấy phép" upload một file PDF lên Cloudinary. */
   async getSignedParams(): Promise<CvSignedParams> {
@@ -163,7 +176,7 @@ export const cvService = {
     const { data } = await apiClient.get<ApiSuccessResponse<Cv>>(
       `/cvs/${encodeURIComponent(publicId)}`,
     )
-    return data.data
+    return withProjectTechnologies(data.data)
   },
 
   /**
@@ -187,7 +200,7 @@ export const cvService = {
       undefined,
       { timeout: CV_PARSE_TIMEOUT },
     )
-    return data.data
+    return withProjectTechnologies(data.data)
   },
 
   /** Sửa tay kết quả phân tích: ghi đè cả object. Chỉ CV đã COMPLETED mới sửa được (409). */
@@ -196,6 +209,6 @@ export const cvService = {
       `/cvs/${encodeURIComponent(publicId)}/parsed-data`,
       parsedData,
     )
-    return data.data
+    return withProjectTechnologies(data.data)
   },
 }

@@ -124,7 +124,11 @@ export function ParsedDataView({ data }: { data: CvParsedData }) {
         <section className="flex flex-col gap-4">
           <SectionTitle>Dự án</SectionTitle>
           {data.projects.map((item, index) => {
-            const { points, technologies } = splitDescription(item.description)
+            // Mô tả vẫn được lọc câu "Công nghệ: …" để không lặp với dòng công nghệ;
+            // danh sách tách từ mô tả chỉ dùng khi backend chưa có gì (CV parse trước cv-v2).
+            const fromText = splitDescription(item.description)
+            const technologies =
+              item.technologies.length > 0 ? item.technologies : fromText.technologies
             return (
               <Entry
                 key={`${item.name}-${index}`}
@@ -140,7 +144,7 @@ export function ParsedDataView({ data }: { data: CvParsedData }) {
                   </>
                 }
               >
-                <Points points={points} />
+                <Points points={fromText.points} />
                 <Technologies items={technologies} />
               </Entry>
             )

@@ -34,6 +34,11 @@ export interface CvParsedData {
     name: string
     description: string | null
     role: string | null
+    /**
+     * [] khi không có. CV parse trước khi backend thêm field này cũng đọc ra [],
+     * nhưng mô tả của chúng có thể vẫn còn câu "Công nghệ: …".
+     */
+    technologies: string[]
   }[]
 }
 
