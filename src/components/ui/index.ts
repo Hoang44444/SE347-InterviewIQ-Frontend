@@ -15,6 +15,13 @@ export { Container, type ContainerProps } from './Container'
 export { DeleteConfirmDialog, type DeleteConfirmDialogProps } from './DeleteConfirmDialog'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
 export { Field, type FieldProps } from './Field'
+export {
+  Footer,
+  type FooterLink,
+  type FooterProps,
+  type FooterSection,
+  type FooterSocialLink,
+} from './Footer'
 export { Input, type InputProps } from './Input'
 export { Modal, type ModalProps } from './Modal'
 export { Navbar, type NavItem, type NavbarProps } from './Navbar'

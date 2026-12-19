@@ -100,6 +100,7 @@
 
   /* ---------- CHIỀU RỘNG KHUNG NỘI DUNG ---------- */
   --container-page: 72rem; /* max-w-page cho vùng nội dung chính */
+  --container-wide: 88rem; /* max-w-wide cho dải tràn ngang như chân trang */
   --container-form: 28rem; /* max-w-form cho form đăng nhập/đăng ký */
   --container-text: 42rem; /* max-w-text cho đoạn văn bản dài */
 
