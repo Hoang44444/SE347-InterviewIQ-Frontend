@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Outlet, matchPath, useLocation, useNavigate } from 'react-router-dom'
 
 import { BrandLogo } from '@/components/brand/BrandLogo'
+import { AppFooter } from '@/components/layout/AppFooter'
 import {
   Avatar,
   Button,
@@ -110,11 +111,7 @@ export function MainLayout() {
         </main>
       )}
 
-      <footer hidden={isRoom || isHome} className="border-t border-border bg-surface py-4">
-        <p className="text-center text-sm text-content-subtle">
-          &copy; {new Date().getFullYear()} {APP_NAME} &middot; Đồ án SE347
-        </p>
-      </footer>
+      <AppFooter isAuthenticated={isAuthenticated} hidden={isRoom || isHome} />
 
       {/* Hỏi lại trước khi đăng xuất. Không cho đóng hộp trong lúc đang gọi API. */}
       <Modal
