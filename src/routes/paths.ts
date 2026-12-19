@@ -15,7 +15,6 @@ export const ROUTES = {
   interviewRoom: (id: string) => `/interviews/${id}`,
   devInterviewRoom: '/dev/interview-room',
   profile: '/profile',
-  designSystem: '/design-system',
   adminUsers: '/admin/users',
   adminLlmUsage: '/admin/llm-usage',
   adminQuestionBank: '/admin/question-bank',

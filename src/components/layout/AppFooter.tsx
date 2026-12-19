@@ -39,13 +39,6 @@ const GUEST_SECTIONS: FooterSection[] = [
       { to: ROUTES.forgotPassword, label: 'Quên mật khẩu' },
     ],
   },
-  {
-    title: 'Khám phá',
-    links: [
-      { to: ROUTES.home, label: 'Trang chủ' },
-      { to: ROUTES.designSystem, label: 'Design system' },
-    ],
-  },
 ]
 
 /** Logo GitHub (Simple Icons), vẽ thẳng để khỏi thêm thư viện icon chỉ vì một biểu tượng. */

@@ -7,7 +7,6 @@ import { ROUTES } from './paths'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { MainLayout } from '@/layouts/MainLayout'
 import { DashboardPage } from '@/pages/DashboardPage'
-import { DesignSystemPage } from '@/pages/DesignSystemPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProfilePage } from '@/pages/ProfilePage'
@@ -39,8 +38,6 @@ export function AppRoutes() {
         {/* Trang công khai */}
         <Route element={<MainLayout />}>
           <Route path={ROUTES.home} element={<HomePage />} />
-          {/* Bảng tra cứu design system, để mở cho cả team xem được */}
-          <Route path={ROUTES.designSystem} element={<DesignSystemPage />} />
           {import.meta.env.DEV && (
             <Route path={ROUTES.devInterviewRoom} element={<InterviewRoomDemoPage />} />
           )}

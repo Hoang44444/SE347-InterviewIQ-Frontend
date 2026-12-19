@@ -24,7 +24,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: ROUTES.history, label: 'Lịch sử' },
   { to: ROUTES.cvs, label: 'CV của tôi' },
   { to: ROUTES.profile, label: 'Hồ sơ' },
-  { to: ROUTES.designSystem, label: 'Design system' },
 ]
 
 /** Navbar chưa hỗ trợ nhóm, nên nhóm "Quản trị" được ghi ngay trong nhãn. */
