@@ -10,6 +10,7 @@ import type {
   SaveToBankPayload,
   SaveToBankResult,
 } from '@/types/questionBank'
+import type { BankSource } from '@/types/systemQuestionBank'
 
 export const EMPTY_BANK_FILTER: BankFilter = { domain: '', difficulty: '', search: '' }
 
@@ -58,10 +59,14 @@ export const questionBankService = {
   },
 
   /** Thay toàn bộ câu hỏi của phiên CREATED bằng các câu đã chọn, đúng thứ tự gửi lên. */
-  async useInSession(sessionPublicId: string, itemPublicIds: string[]): Promise<SessionQuestions> {
+  async useInSession(
+    sessionPublicId: string,
+    itemPublicIds: string[],
+    source?: BankSource,
+  ): Promise<SessionQuestions> {
     const { data } = await apiClient.post<ApiSuccessResponse<SessionQuestions>>(
       `/interview-session/${sessionPublicId}/questions/from-bank`,
-      { itemPublicIds },
+      source ? { itemPublicIds, source } : { itemPublicIds },
     )
     return data.data
   },

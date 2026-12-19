@@ -29,6 +29,7 @@ import type {
   QuestionDomain,
   RegenerateQuestionOptions,
 } from '@/types/interview'
+import type { BankSource } from '@/types/systemQuestionBank'
 import { cn } from '@/utils/cn'
 
 const COUNT_OPTIONS = Array.from(
@@ -381,7 +382,11 @@ export interface QuestionGenerationPanelProps {
   onRegenerate: (questionPublicId: string, options: RegenerateQuestionOptions) => void
   /** Bỏ trống ids là lưu cả bộ. `undefined` nghĩa là bị chặn vì đang có thao tác khác. */
   onSaveToBank: (questionPublicIds?: string[]) => Promise<SaveToBankOutcome | undefined>
-  onReplaceFromBank: (itemPublicIds: string[]) => Promise<ReplaceFromBankOutcome | undefined>
+  /** `source` chỉ có khi dùng ngân hàng chung; ngân hàng riêng gọi với một đối số. */
+  onReplaceFromBank: (
+    itemPublicIds: string[],
+    source?: BankSource,
+  ) => Promise<ReplaceFromBankOutcome | undefined>
   onReload: () => void
 }
 
@@ -441,8 +446,10 @@ export function QuestionGenerationPanel({
     else toast.info('Không có câu mới để lưu', detail)
   }
 
-  async function replaceFromBank(itemPublicIds: string[]) {
-    const outcome = await onReplaceFromBank(itemPublicIds)
+  async function replaceFromBank(itemPublicIds: string[], source?: BankSource) {
+    const outcome = source
+      ? await onReplaceFromBank(itemPublicIds, source)
+      : await onReplaceFromBank(itemPublicIds)
     if (outcome?.ok) {
       toast.success('Đã dùng câu từ ngân hàng', `Bộ câu hỏi mới có ${itemPublicIds.length} câu.`)
     }

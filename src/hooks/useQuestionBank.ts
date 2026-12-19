@@ -14,6 +14,8 @@ export type RemoveBankItemResult = { ok: true } | { ok: false; error: BankError 
 
 export interface UseQuestionBankOptions {
   pageSize?: number
+  /** Nguồn dữ liệu; mặc định là ngân hàng riêng. Phải là hàm ổn định (không tạo mới mỗi render). */
+  fetchPage?: (pageNumber: number, filter: BankFilter, pageSize: number) => Promise<BankPage>
 }
 
 /**
@@ -23,7 +25,10 @@ export interface UseQuestionBankOptions {
  * Không setState đồng bộ trong effect: cờ isLoading do chính các handler bật
  * trước khi đổi tham số, effect chỉ set state trong then/catch/finally.
  */
-export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOptions = {}) {
+export function useQuestionBank({
+  pageSize = BANK_PAGE_SIZE,
+  fetchPage = questionBankService.list,
+}: UseQuestionBankOptions = {}) {
   const [pageNumber, setPageNumber] = useState(1)
   const [filter, setFilter] = useState<BankFilter>(EMPTY_BANK_FILTER)
   const [searchText, setSearchTextState] = useState('')
@@ -58,8 +63,7 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
 
   const load = useCallback(() => {
     const request = ++requestRef.current
-    return questionBankService
-      .list(pageNumber, filter, pageSize)
+    return fetchPage(pageNumber, filter, pageSize)
       .then((result) => {
         if (request !== requestRef.current) return
         setPage(result)
@@ -73,7 +77,7 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
       .finally(() => {
         if (request === requestRef.current) setIsLoading(false)
       })
-  }, [pageNumber, filter, pageSize])
+  }, [pageNumber, filter, pageSize, fetchPage])
 
   useEffect(() => {
     void load()

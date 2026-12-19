@@ -16,4 +16,7 @@ export const ROUTES = {
   devInterviewRoom: '/dev/interview-room',
   profile: '/profile',
   designSystem: '/design-system',
+  adminUsers: '/admin/users',
+  adminLlmUsage: '/admin/llm-usage',
+  adminQuestionBank: '/admin/question-bank',
 } as const

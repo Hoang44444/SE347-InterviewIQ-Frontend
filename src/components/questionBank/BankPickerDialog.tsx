@@ -3,13 +3,15 @@ import { useState } from 'react'
 import { BankFilters } from './BankFilters'
 import { BankPagination } from './BankPagination'
 
-import { Badge, Button, Modal, Spinner, Stack } from '@/components/ui'
+import { Badge, Button, Modal, Segmented, Spinner, Stack } from '@/components/ui'
 import { DIFFICULTY_LABEL, DIFFICULTY_TONE, DOMAIN_LABEL, DOMAIN_TONE } from '@/constants/interview'
 import { BANK_PICK_MAX, BANK_PICK_MIN } from '@/constants/questionBank'
 import { useQuestionBank } from '@/hooks/useQuestionBank'
 import type { ReplaceFromBankOutcome } from '@/hooks/useSessionQuestions'
+import { useSystemQuestionBank } from '@/hooks/useSystemQuestionBank'
 import { hasActiveBankFilter } from '@/services/questionBankService'
 import type { BankItem } from '@/types/questionBank'
+import type { BankSource } from '@/types/systemQuestionBank'
 import { cn } from '@/utils/cn'
 
 /** Số câu mỗi trang trong hộp chọn: ngắn hơn trang quản lý để hộp không quá cao. */
@@ -21,17 +23,35 @@ export interface BankPickerDialogProps {
   /** Số câu hiện có trong phiên; > 0 thì phải xác nhận trước khi thay. */
   currentCount: number
   isReplacing: boolean
-  /** Gọi API dùng câu từ ngân hàng. `undefined` là bị chặn (đang có thao tác khác chạy). */
-  onConfirm: (itemPublicIds: string[]) => Promise<ReplaceFromBankOutcome | undefined>
+  /**
+   * Gọi API dùng câu từ ngân hàng. `undefined` là bị chặn (đang có thao tác khác chạy).
+   * Ngân hàng riêng gọi với một đối số; ngân hàng chung gọi thêm `'SYSTEM'`.
+   */
+  onConfirm: (
+    itemPublicIds: string[],
+    source?: BankSource,
+  ) => Promise<ReplaceFromBankOutcome | undefined>
 }
 
-function PickerContent({
-  onClose,
-  currentCount,
-  isReplacing,
-  onConfirm,
-}: Omit<BankPickerDialogProps, 'open'>) {
+type BankHook = ReturnType<typeof useQuestionBank>
+type BodyProps = Omit<BankPickerDialogProps, 'open'> & { source: BankSource; bank: BankHook }
+
+const SOURCE_OPTIONS = [
+  { value: 'PERSONAL', label: 'Ngân hàng của tôi' },
+  { value: 'SYSTEM', label: 'Ngân hàng chung' },
+] as const
+
+function PersonalBody(props: Omit<BodyProps, 'bank' | 'source'>) {
   const bank = useQuestionBank({ pageSize: PICKER_PAGE_SIZE })
+  return <PickerContent {...props} source="PERSONAL" bank={bank} />
+}
+
+function SystemBody(props: Omit<BodyProps, 'bank' | 'source'>) {
+  const bank = useSystemQuestionBank({ pageSize: PICKER_PAGE_SIZE })
+  return <PickerContent {...props} source="SYSTEM" bank={bank} />
+}
+
+function PickerContent({ onClose, currentCount, isReplacing, onConfirm, source, bank }: BodyProps) {
   const { page, filter, items, isLoading, loadError } = bank
   /** Thứ tự trong mảng chính là thứ tự chọn, cũng là thứ tự câu hỏi gửi lên backend. */
   const [selected, setSelected] = useState<BankItem[]>([])
@@ -54,7 +74,8 @@ function PickerContent({
   }
 
   async function submit() {
-    const outcome = await onConfirm(selected.map((item) => item.id))
+    const ids = selected.map((item) => item.id)
+    const outcome = source === 'SYSTEM' ? await onConfirm(ids, 'SYSTEM') : await onConfirm(ids)
     if (!outcome) return
     if (outcome.ok) {
       onClose()
@@ -150,7 +171,9 @@ function PickerContent({
                 ? 'Không có câu nào khớp bộ lọc.'
                 : page && page.currentPage > 1
                   ? 'Trang này không có câu hỏi. Hãy chọn trang trước.'
-                  : 'Ngân hàng chưa có câu nào. Hãy lưu câu hỏi vào ngân hàng trước.'}
+                  : source === 'SYSTEM'
+                    ? 'Ngân hàng chung chưa có câu nào.'
+                    : 'Ngân hàng chưa có câu nào. Hãy lưu câu hỏi vào ngân hàng trước.'}
             </p>
           )}
           <ul className="flex flex-col gap-2">
@@ -243,7 +266,29 @@ export function BankPickerDialog({ open, onClose, ...rest }: BankPickerDialogPro
       size="lg"
       dismissible={!rest.isReplacing}
     >
-      {open && <PickerContent onClose={onClose} {...rest} />}
+      {open && <PickerShell onClose={onClose} {...rest} />}
     </Modal>
+  )
+}
+
+/**
+ * Chọn nguồn rồi dựng phần thân theo `key`: đổi nguồn là mount lại, nên lựa chọn,
+ * bộ lọc và trang của nguồn cũ không dính sang, và một lần gửi không bao giờ trộn hai ngân hàng.
+ */
+function PickerShell(props: Omit<BankPickerDialogProps, 'open'>) {
+  const [source, setSource] = useState<BankSource>('PERSONAL')
+  const Body = source === 'SYSTEM' ? SystemBody : PersonalBody
+  return (
+    <Stack gap="md">
+      <Segmented
+        legend="Nguồn câu hỏi"
+        value={source}
+        options={[...SOURCE_OPTIONS]}
+        onChange={(next) => {
+          if (next !== '' && !props.isReplacing) setSource(next)
+        }}
+      />
+      <Body key={source} {...props} />
+    </Stack>
   )
 }
