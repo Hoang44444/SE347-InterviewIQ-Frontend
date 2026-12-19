@@ -52,6 +52,16 @@ test('getLlmUsageSummary forwards another range', async () => {
   expect(requests[0].params).toEqual({ days: 7 })
 })
 
+test('getLlmUsageSummary limits the summary to one user only when given', async () => {
+  const requests = recordRequests({})
+
+  await adminService.getLlmUsageSummary(30, 'user-1')
+  await adminService.getLlmUsageSummary(30, '')
+
+  expect(requests[0].params).toEqual({ days: 30, userPublicId: 'user-1' })
+  expect(requests[1].params).toEqual({ days: 30 })
+})
+
 test('listLlmUsageLogs sends only pagination when no filter is set', async () => {
   const requests = recordRequests(emptyPage)
 
@@ -65,8 +75,8 @@ test('listLlmUsageLogs sends only pagination when no filter is set', async () =>
 test('listLlmUsageLogs sends purpose (trimmed) and success only when set', async () => {
   const requests = recordRequests(emptyPage)
 
-  await adminService.listLlmUsageLogs(3, { purpose: '  scoring ', success: 'false' })
-  await adminService.listLlmUsageLogs(1, { purpose: '   ', success: '' })
+  await adminService.listLlmUsageLogs(3, { purpose: '  scoring ', success: 'false', userId: '' })
+  await adminService.listLlmUsageLogs(1, { purpose: '   ', success: '', userId: '' })
 
   expect(requests[0].params).toEqual({
     pageNumber: 3,
@@ -100,4 +110,12 @@ test('listUsers sends search (trimmed) and role only when set', async () => {
     role: 'ADMIN',
   })
   expect(requests[1].params).toEqual({ pageNumber: 1, pageSize: 20 })
+})
+
+test('listLlmUsageLogs filters by user only when one is chosen', async () => {
+  const requests = recordRequests(emptyPage)
+
+  await adminService.listLlmUsageLogs(1, { purpose: '', success: '', userId: 'user-1' })
+
+  expect(requests[0].params).toEqual({ pageNumber: 1, pageSize: 20, userPublicId: 'user-1' })
 })
