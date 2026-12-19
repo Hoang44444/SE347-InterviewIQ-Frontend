@@ -4,6 +4,7 @@ export { HistoryQuestionPanel, type HistoryQuestionPanelProps } from './HistoryQ
 export { HistoryResultPanel, type HistoryResultPanelProps } from './HistoryResultPanel'
 export { HISTORY_COLUMNS } from './columns'
 export { HistoryListSkeleton, HistoryRow, type HistoryRowProps } from './HistoryRow'
+export { HistoryNoMatch, type HistoryNoMatchProps } from './HistoryNoMatch'
 export { ProgressMap, type ProgressMapProps } from './ProgressMap'
 export { ResultSummary, type ResultSummaryProps } from './ResultSummary'
 export { SessionInfoPanel, type SessionInfoPanelProps } from './SessionInfoPanel'

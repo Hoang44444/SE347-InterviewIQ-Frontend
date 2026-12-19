@@ -1,12 +1,19 @@
 import { Link } from 'react-router-dom'
 
-import { Button, Skeleton, buttonClass } from '@/components/ui'
-import { MAX_SCORE, historyActionLabel, isDeletable, isResumable } from '@/constants/history'
-import { SESSION_STATUS_LABEL } from '@/constants/interview'
+import { Badge, Button, Skeleton, buttonClass } from '@/components/ui'
+import {
+  MAX_SCORE,
+  SCORE_FILL_CLASS,
+  historyActionLabel,
+  isDeletable,
+  isResumable,
+  scoreTone,
+} from '@/constants/history'
+import { SESSION_STATUS_LABEL, SESSION_STATUS_TONE } from '@/constants/interview'
 import { ROUTES } from '@/routes/paths'
 import type { InterviewHistoryItem } from '@/types/history'
 import { cn } from '@/utils/cn'
-import { formatDateTime, formatDurationLabel, formatScore } from '@/utils/format'
+import { formatDayMonth, formatDurationLabel, formatScore, formatTime } from '@/utils/format'
 
 export interface HistoryRowProps {
   item: InterviewHistoryItem
@@ -17,21 +24,33 @@ export interface HistoryRowProps {
   isSelected?: boolean
 }
 
-/** Chấm nhỏ đầu trạng thái: đặc khi đã chấm xong, rỗng khi còn dở, đỏ khi lỗi. Chữ luôn có kèm theo. */
-function StatusMark({ status }: { status: InterviewHistoryItem['status'] }) {
-  const isDone = status === 'COMPLETED'
-  const isFailed = status === 'FAILED'
+/** Hai trạng thái đang chạy dở: chấm trong chip nhấp nháy để thấy buổi đó còn đang "sống". */
+const LIVE_STATUSES: InterviewHistoryItem['status'][] = ['IN_PROGRESS', 'SCORING']
+
+/**
+ * Trạng thái là một chip cùng màu với trang chi tiết (SESSION_STATUS_TONE). Chữ luôn đi kèm
+ * nên màu không phải tín hiệu duy nhất.
+ */
+function StatusChip({ status }: { status: InterviewHistoryItem['status'] }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'size-2 shrink-0 rounded-full',
-        isDone && 'bg-brand-600',
-        isFailed && 'bg-danger-600',
-        !isDone && !isFailed && 'border-[1.5px] border-content-subtle',
-      )}
-    />
+    <Badge tone={SESSION_STATUS_TONE[status]} className="gap-1.5 px-3 py-1 text-sm">
+      <span
+        aria-hidden
+        className={cn(
+          'size-1.5 shrink-0 rounded-full bg-current',
+          LIVE_STATUSES.includes(status) && 'animate-pulse',
+        )}
+      />
+      {SESSION_STATUS_LABEL[status]}
+    </Badge>
   )
+}
+
+/** Chênh lệch so với buổi trước: tăng xanh, giảm đỏ, bằng thì xám. */
+function deltaClass(delta: number): string {
+  if (delta > 0) return 'bg-success-50 text-success-700'
+  if (delta < 0) return 'bg-danger-50 text-danger-700'
+  return 'bg-surface-sunken text-content-muted'
 }
 
 /**
@@ -42,9 +61,8 @@ function StatusMark({ status }: { status: InterviewHistoryItem['status'] }) {
  */
 export function HistoryRow({ item, onDelete, delta, isSelected = false }: HistoryRowProps) {
   const title = item.title || 'Buổi phỏng vấn'
-  const target = isResumable(item.status)
-    ? ROUTES.interviewRoom(item.id)
-    : ROUTES.historyDetail(item.id)
+  const resumable = isResumable(item.status)
+  const target = resumable ? ROUTES.interviewRoom(item.id) : ROUTES.historyDetail(item.id)
   const percent =
     item.overallScore === null
       ? 0
@@ -56,11 +74,19 @@ export function HistoryRow({ item, onDelete, delta, isSelected = false }: Histor
       data-selected={isSelected || undefined}
       className={cn(
         'border-b border-border transition-colors hover:bg-surface-muted max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-4 max-md:gap-y-1 max-md:px-2 max-md:py-4',
+        // Buổi còn dở là việc duy nhất người dùng cần làm tiếp trên trang, nên cả dòng được tô nhạt.
+        resumable && 'bg-info-50 hover:bg-info-100',
         isSelected && 'bg-surface-sunken hover:bg-surface-sunken',
       )}
     >
-      <td className="px-4 py-4 align-top text-sm text-content-muted tabular-nums max-md:col-start-1 max-md:row-start-2 max-md:p-0">
-        {formatDateTime(item.createdAt)}
+      <td className="px-4 py-4 align-top tabular-nums max-md:col-start-1 max-md:row-start-2 max-md:p-0">
+        {/* Năm đã ở tiêu đề tháng. Dưới md ngày và giờ nằm chung một dòng phụ. */}
+        <time dateTime={item.createdAt} className="flex gap-x-2 md:flex-col">
+          <span className="text-sm font-semibold text-content max-md:font-normal max-md:text-content-muted md:text-base">
+            {formatDayMonth(item.createdAt)}
+          </span>
+          <span className="text-sm text-content-subtle">{formatTime(item.createdAt)}</span>
+        </time>
       </td>
 
       <td className="min-w-0 px-4 py-4 align-top max-md:col-start-1 max-md:row-start-1 max-md:p-0">
@@ -100,12 +126,20 @@ export function HistoryRow({ item, onDelete, delta, isSelected = false }: Histor
               className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-sunken max-md:ml-auto max-md:w-16"
             >
               <div
-                className="animate-bar-grow h-full origin-left rounded-full bg-brand-600"
+                className={cn(
+                  'animate-bar-grow h-full origin-left rounded-full',
+                  SCORE_FILL_CLASS[scoreTone(item.overallScore)],
+                )}
                 style={{ width: `${percent}%` }}
               />
             </div>
             {delta !== undefined && (
-              <p className="mt-1 text-xs font-medium whitespace-nowrap text-content-muted tabular-nums">
+              <p
+                className={cn(
+                  'mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums',
+                  deltaClass(delta),
+                )}
+              >
                 <span aria-hidden>{delta > 0 ? '▲ ' : delta < 0 ? '▼ ' : ''}</span>
                 <span className="max-md:sr-only">
                   {delta > 0 ? 'Tăng ' : delta < 0 ? 'Giảm ' : 'Giữ nguyên '}
@@ -119,17 +153,7 @@ export function HistoryRow({ item, onDelete, delta, isSelected = false }: Histor
       </td>
 
       <td className="px-4 py-4 align-top text-sm text-content max-md:col-start-1 max-md:row-start-3 max-md:p-0">
-        <span className="inline-flex items-center gap-2">
-          <StatusMark status={item.status} />
-          <span
-            className={cn(
-              item.status === 'FAILED' && 'text-danger-700',
-              item.status === 'CANCELLED' && 'text-content-subtle line-through',
-            )}
-          >
-            {SESSION_STATUS_LABEL[item.status]}
-          </span>
-        </span>
+        <StatusChip status={item.status} />
       </td>
 
       <td className="px-4 py-4 align-top max-md:col-span-2 max-md:row-start-4 max-md:mt-3 max-md:p-0">
@@ -137,7 +161,7 @@ export function HistoryRow({ item, onDelete, delta, isSelected = false }: Histor
           <Link
             to={target}
             className={buttonClass({
-              variant: 'secondary',
+              variant: resumable ? 'primary' : 'secondary',
               className: 'whitespace-nowrap max-sm:min-h-11',
             })}
           >
@@ -165,7 +189,7 @@ export function HistoryRow({ item, onDelete, delta, isSelected = false }: Histor
 export function HistoryListSkeleton() {
   return (
     <div role="status" aria-busy aria-label="Đang tải lịch sử" className="flex flex-col gap-8">
-      <Skeleton className="h-72 rounded-card" />
+      <Skeleton className="h-72 rounded-sheet" />
       <div className="flex flex-col gap-3">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} className="h-16 rounded-card" />

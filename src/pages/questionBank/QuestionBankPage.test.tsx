@@ -79,7 +79,8 @@ test('filters by domain and difficulty, sending only chosen values, and clears t
   const list = vi.spyOn(questionBankService, 'list').mockResolvedValue(bankPage())
   renderPage()
   await screen.findAllByText(bankItems[0].content)
-  expect(screen.getByRole('button', { name: 'Xoá lọc' })).toBeDisabled()
+  // chưa lọc gì thì không treo nút xoá lọc
+  expect(screen.queryByRole('button', { name: 'Xoá lọc' })).not.toBeInTheDocument()
 
   fireEvent.click(within(domainGroup()).getByRole('radio', { name: 'Kỹ thuật' }))
   await waitFor(() =>
@@ -106,8 +107,8 @@ test('filters by domain and difficulty, sending only chosen values, and clears t
       expect.any(Number),
     ),
   )
-  expect(within(domainGroup()).getByRole('radio', { name: 'Tất cả' })).toBeChecked()
-  expect(within(difficultyGroup()).getByRole('radio', { name: 'Tất cả' })).toBeChecked()
+  expect(within(domainGroup()).getByRole('radio', { name: 'Mọi lĩnh vực' })).toBeChecked()
+  expect(within(difficultyGroup()).getByRole('radio', { name: 'Mọi mức' })).toBeChecked()
 })
 
 test('searching waits for the user to stop typing', async () => {
@@ -131,15 +132,51 @@ test('searching waits for the user to stop typing', async () => {
   )
 })
 
-test('a filter with no match says so and offers to clear it', async () => {
+test('changing a filter keeps the layout and the pills in place while the results load', async () => {
+  const next = deferred<ReturnType<typeof bankPage>>()
   vi.spyOn(questionBankService, 'list')
+    .mockResolvedValueOnce(bankPage())
+    .mockReturnValue(next.promise)
+  renderPage()
+  await screen.findAllByText(bankItems[0].content)
+
+  fireEvent.click(within(domainGroup()).getByRole('radio', { name: 'Tình huống' }))
+  // không thay cả trang bằng skeleton: lọc vẫn bấm được, kết quả cũ còn đó trong lúc chờ
+  expect(
+    screen.queryByRole('status', { name: 'Đang tải ngân hàng câu hỏi' }),
+  ).not.toBeInTheDocument()
+  expect(within(domainGroup()).getByRole('radio', { name: 'Tình huống' })).toBeChecked()
+  expect(reader()).toHaveTextContent(bankItems[0].content)
+
+  await act(async () => next.resolve(bankPage([])))
+  expect(await screen.findByText('Không có câu nào khớp bộ lọc')).toBeInTheDocument()
+  expect(domainGroup()).toBeInTheDocument()
+})
+
+test('a filter with no match names it, and each condition can be dropped on its own', async () => {
+  const list = vi
+    .spyOn(questionBankService, 'list')
     .mockResolvedValueOnce(bankPage())
     .mockResolvedValue(bankPage([]))
   renderPage()
   await screen.findAllByText(bankItems[0].content)
   fireEvent.click(within(domainGroup()).getByRole('radio', { name: 'Tình huống' }))
-  expect(await screen.findByText('Không có câu nào khớp bộ lọc')).toBeInTheDocument()
+  await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+  fireEvent.click(within(difficultyGroup()).getByRole('radio', { name: 'Khó' }))
+
+  expect(await screen.findByText(/thuộc lĩnh vực Tình huống, ở mức Khó/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Bỏ lọc để xem tất cả' })).toBeInTheDocument()
+
+  // bỏ riêng độ khó: lĩnh vực vẫn giữ
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Khó' }))
+  await waitFor(() =>
+    expect(list).toHaveBeenLastCalledWith(
+      1,
+      { domain: 'SITUATIONAL', difficulty: '', search: '' },
+      expect.any(Number),
+    ),
+  )
+  expect(within(difficultyGroup()).getByRole('radio', { name: 'Mọi mức' })).toBeChecked()
 })
 
 test('paginates with previous and next and disables the edges', async () => {
@@ -167,9 +204,10 @@ test('delete asks for confirmation first and cancel sends nothing', async () => 
   await screen.findAllByText(bankItems[0].content)
 
   fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[0].content}` }))
-  const dialog = screen.getByRole('dialog')
+  const dialog = screen.getByRole('alertdialog')
   expect(dialog).toHaveTextContent('không khôi phục được')
-  expect(dialog).toHaveTextContent(bankItems[0].content)
+  // hộp xác nhận chỉ hỏi, không chép lại cả câu hỏi
+  expect(dialog).not.toHaveTextContent(bankItems[0].content)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Huỷ' }))
   expect(remove).not.toHaveBeenCalled()
 })
@@ -183,7 +221,9 @@ test('confirming a delete sends one request even on a double click, then toasts 
 
   fireEvent.click(listRows()[1])
   fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[1].content}` }))
-  const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' })
+  const confirm = within(screen.getByRole('alertdialog')).getByRole('button', {
+    name: 'Xoá câu hỏi',
+  })
   fireEvent.click(confirm)
   fireEvent.click(confirm)
   expect(remove).toHaveBeenCalledTimes(1)
@@ -194,7 +234,11 @@ test('confirming a delete sends one request even on a double click, then toasts 
   }
 
   await act(async () => pending.resolve())
-  expect(await screen.findByText('Đã xoá khỏi ngân hàng')).toBeInTheDocument()
+  const toast = (await screen.findByText('Đã xoá câu hỏi khỏi ngân hàng')).closest(
+    '[role="status"]',
+  )
+  // toast ngắn gọn: không kèm nội dung câu vừa xoá
+  expect(toast).not.toHaveTextContent(bankItems[1].content)
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
 })
 
@@ -208,14 +252,18 @@ test('a failed delete keeps the dialog open with the error so the user can retry
   await screen.findAllByText(bankItems[0].content)
 
   fireEvent.click(screen.getByRole('button', { name: `Xoá câu: ${bankItems[0].content}` }))
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
-  expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
+  fireEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xoá câu hỏi' }),
+  )
+  expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toHaveTextContent(
     'Máy chủ đang gặp sự cố',
   )
   // danh sách vẫn nguyên
   expect(listRows()).toHaveLength(4)
 
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xoá câu hỏi' }))
+  fireEvent.click(
+    within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xoá câu hỏi' }),
+  )
   await waitFor(() => expect(remove).toHaveBeenCalledTimes(2))
 })
 

@@ -41,6 +41,27 @@ const TIME_FORMAT = new Intl.DateTimeFormat('vi-VN', {
   hour12: false,
 })
 
+const DAY_MONTH_FORMAT = new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'short' })
+
+/**
+ * Ngày và tháng ngắn, "18 thg 12", cho danh sách đã chia nhóm theo tháng: năm đã nằm ở tiêu đề
+ * nhóm nên không nhắc lại ở từng dòng.
+ */
+export function formatDayMonth(iso: string | null): string {
+  if (!iso) return '—'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '—'
+  return DAY_MONTH_FORMAT.format(date)
+}
+
+/** Giờ và phút theo 24 giờ, "23:26". */
+export function formatTime(iso: string | null): string {
+  if (!iso) return '—'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '—'
+  return TIME_FORMAT.format(date)
+}
+
 /** Hiện cả ngày và giờ, để hai buổi phỏng vấn cùng ngày không trông giống nhau. */
 export function formatDateTime(iso: string | null): string {
   if (!iso) return '—'

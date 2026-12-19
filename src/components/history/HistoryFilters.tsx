@@ -1,7 +1,9 @@
-import { Button, Input, Select, Stack } from '@/components/ui'
+import { useId } from 'react'
+
+import { Button, Input, Segmented } from '@/components/ui'
 import { STATUS_FILTER_OPTIONS } from '@/constants/history'
 import type { InterviewHistoryFilter } from '@/types/history'
-import type { InterviewSessionStatus } from '@/types/interview'
+import { cn } from '@/utils/cn'
 
 export interface HistoryFiltersProps {
   filter: InterviewHistoryFilter
@@ -9,14 +11,22 @@ export interface HistoryFiltersProps {
   onClear: () => void
   /** Lỗi khoảng ngày, hiện ngay dưới ô "Đến ngày". */
   rangeError?: string
-  /** Còn đang tải thì vẫn cho đổi lọc, chỉ khoá nút xoá lọc khi không có gì để xoá. */
+  /** Đang lọc thì mới hiện nút xoá lọc, không treo một nút mờ chẳng làm được gì. */
   canClear?: boolean
 }
 
+/** Ô ngày bo tròn trên nền rãnh nhạt, cùng dáng với nhóm trạng thái bên cạnh. */
+function dateClass(hasError: boolean) {
+  return cn(
+    'h-11 w-44 rounded-full bg-surface-sunken px-4 hover:bg-surface-muted focus:bg-surface',
+    !hasError && 'border-transparent',
+  )
+}
+
 /**
- * Thanh lọc của màn lịch sử.
+ * Thanh lọc của màn lịch sử: một nhóm chọn trạng thái và hai ô ngày trên cùng một hàng.
  *
- * Chỉ có đúng ba ô vì backend chỉ nhận ba tham số đó. Không vẽ ô tìm theo từ
+ * Chỉ có đúng ba điều kiện vì backend chỉ nhận ba tham số đó. Không vẽ ô tìm theo từ
  * khoá hay lọc theo khoảng điểm: API chưa hỗ trợ, dựng ra sẽ thành ô chết.
  */
 export function HistoryFilters({
@@ -26,44 +36,52 @@ export function HistoryFilters({
   rangeError,
   canClear = false,
 }: HistoryFiltersProps) {
+  const fromId = useId()
+  const toId = useId()
+
   return (
-    <div role="group" aria-label="Bộ lọc lịch sử">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-start">
-        <div className="col-span-2 lg:col-span-1">
-          <Select
-            label="Trạng thái"
-            options={STATUS_FILTER_OPTIONS}
-            value={filter.status}
-            onChange={(event) =>
-              onChange({
-                ...filter,
-                status: event.target.value as InterviewSessionStatus | '',
-              })
-            }
+    <div role="group" aria-label="Bộ lọc lịch sử" className="flex flex-wrap items-start gap-3">
+      <Segmented
+        legend="Trạng thái"
+        value={filter.status}
+        options={STATUS_FILTER_OPTIONS}
+        onChange={(status) => onChange({ ...filter, status })}
+      />
+
+      <div className="flex flex-wrap items-start gap-3 lg:ml-auto">
+        <div className="flex items-start gap-2">
+          <label htmlFor={fromId} className="flex h-11 items-center text-sm text-content-muted">
+            Từ ngày
+          </label>
+          <Input
+            id={fromId}
+            type="date"
+            value={filter.fromDate}
+            // Chặn ở trình duyệt luôn, đỡ phải sửa sau khi thấy lỗi.
+            max={filter.toDate || undefined}
+            className={dateClass(false)}
+            onChange={(event) => onChange({ ...filter, fromDate: event.target.value })}
           />
         </div>
-        <Input
-          type="date"
-          label="Từ ngày"
-          value={filter.fromDate}
-          // Chặn ở trình duyệt luôn, đỡ phải sửa sau khi thấy lỗi.
-          max={filter.toDate || undefined}
-          onChange={(event) => onChange({ ...filter, fromDate: event.target.value })}
-        />
-        <Input
-          type="date"
-          label="Đến ngày"
-          value={filter.toDate}
-          min={filter.fromDate || undefined}
-          error={rangeError}
-          onChange={(event) => onChange({ ...filter, toDate: event.target.value })}
-        />
-        {/* Đệm trên cho thẳng hàng với ô nhập, vì ba ô kia có nhãn ở trên. */}
-        <Stack gap="xs" className="col-span-2 lg:col-span-1 lg:pt-6">
-          <Button variant="secondary" onClick={onClear} disabled={!canClear}>
+        <div className="flex items-start gap-2">
+          <label htmlFor={toId} className="flex h-11 items-center text-sm text-content-muted">
+            Đến ngày
+          </label>
+          <Input
+            id={toId}
+            type="date"
+            value={filter.toDate}
+            min={filter.fromDate || undefined}
+            error={rangeError}
+            className={dateClass(!!rangeError)}
+            onChange={(event) => onChange({ ...filter, toDate: event.target.value })}
+          />
+        </div>
+        {canClear && (
+          <Button variant="ghost" onClick={onClear} className="h-11 rounded-full">
             Xoá lọc
           </Button>
-        </Stack>
+        )}
       </div>
     </div>
   )

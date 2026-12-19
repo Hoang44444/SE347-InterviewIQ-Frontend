@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 
 import { CvConfirmDialog, CvDetailPanel, CvDropzone, CvList } from '@/components/cv'
-import { EmptyState, PageHeader, Spinner, Stack, Button } from '@/components/ui'
+import {
+  Button,
+  DeleteConfirmDialog,
+  EmptyState,
+  PageHeader,
+  Spinner,
+  Stack,
+} from '@/components/ui'
 import { CV_MIME_TYPE } from '@/constants/cv'
 import { useCvParse } from '@/hooks/useCvParse'
 import { useCvUpload } from '@/hooks/useCvUpload'
@@ -118,8 +125,9 @@ export function CvPage() {
     [applyCv],
   )
 
+  /** Trả true khi CV không còn trên máy chủ, để hộp xác nhận diễn cảnh thùng rác rồi mới đóng. */
   const removeSelectedCv = useCallback(async () => {
-    if (!selectedId) return
+    if (!selectedId) return false
     setIsDeleting(true)
     setDeleteError('')
     try {
@@ -129,10 +137,15 @@ export function CvPage() {
       if ((cause as ApiError).status !== 404) {
         setDeleteError((cause as ApiError).message || 'Không xoá được CV, hãy thử lại')
         setIsDeleting(false)
-        return
+        return false
       }
     }
+    return true
+  }, [selectedId])
 
+  /** Hộp xác nhận đã rời đi: bỏ CV khỏi màn hình và báo đã xoá. */
+  const finishRemovingCv = useCallback(() => {
+    if (!selectedId) return
     const name =
       details[selectedId]?.fileName ?? cvs.find((cv) => cv.publicId === selectedId)?.fileName
     const remaining = cvs.filter((cv) => cv.publicId !== selectedId)
@@ -275,24 +288,24 @@ export function CvPage() {
         onChange={handleReplacementChosen}
       />
 
-      <CvConfirmDialog
+      <DeleteConfirmDialog
         open={confirm === 'delete'}
         title="Xoá CV này?"
+        description={
+          <>
+            <p>
+              <strong>{selectedDetail?.fileName}</strong> sẽ bị xoá cùng file PDF đã tải lên. Không
+              thể hoàn tác.
+            </p>
+            <p>Các buổi phỏng vấn đã tạo từ CV này vẫn được giữ nguyên.</p>
+          </>
+        }
         confirmLabel="Xoá CV"
-        tone="danger"
-        isLoading={isDeleting}
         error={deleteError}
-        onConfirm={() => void removeSelectedCv()}
+        onConfirm={removeSelectedCv}
+        onDeleted={finishRemovingCv}
         onClose={() => setConfirm(null)}
-      >
-        <p>
-          <strong className="font-semibold wrap-anywhere text-content">
-            {selectedDetail?.fileName}
-          </strong>{' '}
-          sẽ bị xoá cùng file PDF đã tải lên. Không thể hoàn tác.
-        </p>
-        <p>Các buổi phỏng vấn đã tạo từ CV này vẫn được giữ nguyên.</p>
-      </CvConfirmDialog>
+      />
 
       <CvConfirmDialog
         open={confirm === 'replace'}

@@ -28,6 +28,8 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
   const [filter, setFilter] = useState<BankFilter>(EMPTY_BANK_FILTER)
   const [searchText, setSearchTextState] = useState('')
   const [page, setPage] = useState<BankPage | null>(null)
+  /** Bộ lọc đã tạo ra `page`; `filter` đổi ngay khi bấm, cái này chỉ đổi khi kết quả về. */
+  const [pageFilter, setPageFilter] = useState<BankFilter>(EMPTY_BANK_FILTER)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
@@ -61,6 +63,7 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
       .then((result) => {
         if (request !== requestRef.current) return
         setPage(result)
+        setPageFilter(filter)
         setLoadError('')
       })
       .catch((cause: ApiError) => {
@@ -118,6 +121,13 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
     applyFilter(EMPTY_BANK_FILTER)
   }, [applyFilter])
 
+  /** Bỏ riêng từ khoá, giữ lĩnh vực và độ khó; gọi ngay, không chờ debounce. */
+  const clearSearch = useCallback(() => {
+    window.clearTimeout(searchTimerRef.current)
+    setSearchTextState('')
+    applyFilter({ ...filterRef.current, search: '' })
+  }, [applyFilter])
+
   const changePage = useCallback((next: number) => {
     setIsLoading(true)
     setLoadError('')
@@ -167,6 +177,7 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
   return {
     items: page?.items ?? [],
     page,
+    pageFilter,
     filter,
     searchText,
     pageNumber,
@@ -177,6 +188,7 @@ export function useQuestionBank({ pageSize = BANK_PAGE_SIZE }: UseQuestionBankOp
     setDifficulty,
     setSearchText,
     clearFilter,
+    clearSearch,
     changePage,
     reload,
     remove,

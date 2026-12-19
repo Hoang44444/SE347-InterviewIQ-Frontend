@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 import { computeHistoryStats, scoredItems } from './historyStats'
 
-import { MAX_SCORE, isResumable } from '@/constants/history'
+import { MAX_SCORE, SCORE_FILL_CLASS, isResumable, scoreTone } from '@/constants/history'
 import { useCountUp } from '@/hooks/useCountUp'
 import { useInView } from '@/hooks/useInView'
 import { ROUTES } from '@/routes/paths'
@@ -70,7 +70,7 @@ interface MonthTick {
 /**
  * Bản đồ tiến bộ: mỗi buổi đã chấm là một chấm, ngang là thời gian thật, dọc là điểm 0 đến 10.
  * Bấm một chấm để xem buổi đó ngay dưới biểu đồ và để bảng bên dưới nhảy tới đúng dòng của nó.
- * Chỉ dùng một màu (xanh đêm); chữ và đường kẻ mảnh làm phần còn lại.
+ * Chấm tô theo dải điểm như thanh điểm ở bảng bên dưới; đường nối và đường kẻ giữ màu trung tính.
  */
 export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMapProps) {
   const { ref: plotRef, inView } = useInView<HTMLDivElement>()
@@ -86,7 +86,7 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
   return (
     <section
       aria-label="Bản đồ tiến bộ"
-      className="animate-rise-in grid gap-8 border-y border-border py-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-12"
+      className="animate-rise-in grid gap-6 rounded-sheet bg-brand-50 p-6 text-content md:p-8 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-8"
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-1">
@@ -108,22 +108,28 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
           )}
         </div>
         {hasScores && (
-          <dl className="grid grid-cols-3 gap-4 lg:grid-cols-1">
-            <div>
+          <dl className="grid grid-cols-3 gap-3 lg:grid-cols-1">
+            <div className="rounded-card bg-surface px-4 py-3">
               <dt className="text-sm text-content-muted">Cao nhất</dt>
               <dd className="text-xl font-bold tracking-tight text-content tabular-nums">
                 {formatScore(stats.best)}
               </dd>
             </div>
-            <div>
+            <div className="rounded-card bg-surface px-4 py-3">
               <dt className="text-sm text-content-muted">Đã chấm</dt>
               <dd className="text-xl font-bold tracking-tight text-content tabular-nums">
                 {stats.scoredCount} buổi
               </dd>
             </div>
-            <div>
+            <div className="rounded-card bg-surface px-4 py-3">
               <dt className="text-sm text-content-muted">So với buổi trước</dt>
-              <dd className="text-xl font-bold tracking-tight text-content tabular-nums">
+              <dd
+                className={cn(
+                  'text-xl font-bold tracking-tight text-content tabular-nums',
+                  stats.latestDelta !== null && stats.latestDelta > 0 && 'text-success-700',
+                  stats.latestDelta !== null && stats.latestDelta < 0 && 'text-danger-700',
+                )}
+              >
                 {stats.latestDelta === null ? (
                   <span className="text-base font-medium text-content-subtle">Chưa đủ dữ liệu</span>
                 ) : (
@@ -148,7 +154,10 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
       </div>
 
       {/* Theo dõi cột luôn có mặt: khung biểu đồ chỉ hiện khi đã có điểm, có thể sau lần render đầu. */}
-      <div ref={plotRef} className="flex min-w-0 flex-col gap-4">
+      <div
+        ref={plotRef}
+        className="flex min-w-0 flex-col gap-4 rounded-panel bg-surface p-4 sm:p-6"
+      >
         {hasScores ? (
           <>
             <div className={cn('relative h-72', !inView && 'animations-paused')}>
@@ -226,7 +235,8 @@ export function ProgressMap({ items, isPaged, selectedId, onSelect }: ProgressMa
                       <span
                         style={{ animationDelay: `${(point.x / 100) * DRAW_MS}ms` }}
                         className={cn(
-                          'animate-chart-pop rounded-full bg-brand-600 transition-all duration-200',
+                          'animate-chart-pop rounded-full transition-all duration-200',
+                          SCORE_FILL_CLASS[scoreTone(point.item.overallScore as number)],
                           isSelected ? 'size-4 ring-4 ring-brand-600/20' : 'size-3',
                         )}
                       />

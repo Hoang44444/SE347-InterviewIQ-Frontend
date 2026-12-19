@@ -1,6 +1,6 @@
 import { SESSION_STATUS_LABEL } from './interview'
 
-import type { SelectOption } from '@/components/ui'
+import type { SegmentedOption } from '@/components/ui'
 import type { InterviewSessionStatus } from '@/types/interview'
 
 /**
@@ -13,12 +13,10 @@ export const HISTORY_PAGE_SIZE = 20
 export const MAX_SCORE = 10
 
 /**
- * Option cho ô lọc trạng thái. Mục "tất cả" là option thật với value rỗng, chứ
- * không dùng prop placeholder của Select: placeholder được render thành option
- * disabled nên người dùng chọn lại nó để bỏ lọc thì không được.
+ * Các mục của nhóm lọc trạng thái. Mục "Tất cả" mang value rỗng, chọn lại nó là bỏ lọc.
  */
-export const STATUS_FILTER_OPTIONS: SelectOption[] = [
-  { value: '', label: 'Tất cả trạng thái' },
+export const STATUS_FILTER_OPTIONS: SegmentedOption<InterviewSessionStatus>[] = [
+  { value: '', label: 'Tất cả' },
   ...(Object.keys(SESSION_STATUS_LABEL) as InterviewSessionStatus[]).map((status) => ({
     value: status,
     label: SESSION_STATUS_LABEL[status],
@@ -71,4 +69,14 @@ export function scoreTone(score: number): ScoreTone {
   if (score >= 8) return 'success'
   if (score >= 5) return 'warning'
   return 'danger'
+}
+
+/**
+ * Màu đặc của từng dải điểm, cho thanh điểm và chấm trên biểu đồ. Khai một chỗ để trang kết
+ * quả, danh sách lịch sử và bản đồ tiến bộ tô cùng một điểm bằng cùng một màu.
+ */
+export const SCORE_FILL_CLASS: Record<ScoreTone, string> = {
+  success: 'bg-success-600',
+  warning: 'bg-warning-600',
+  danger: 'bg-danger-600',
 }

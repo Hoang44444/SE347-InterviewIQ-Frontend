@@ -17,6 +17,8 @@ export function useInterviewHistory() {
   const [pageNumber, setPageNumber] = useState(1)
   const [filter, setFilter] = useState<InterviewHistoryFilter>(EMPTY_HISTORY_FILTER)
   const [page, setPage] = useState<PageResult<InterviewHistoryItem> | null>(null)
+  /** Bộ lọc đã tạo ra `page`; `filter` đổi ngay khi bấm, cái này chỉ đổi khi kết quả về. */
+  const [pageFilter, setPageFilter] = useState<InterviewHistoryFilter>(EMPTY_HISTORY_FILTER)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
@@ -35,6 +37,7 @@ export function useInterviewHistory() {
       .then((result) => {
         if (request !== requestRef.current) return
         setPage(result)
+        setPageFilter(filter)
         setLoadError('')
       })
       .catch((cause: ApiError) => {
@@ -99,6 +102,7 @@ export function useInterviewHistory() {
   return {
     items: page?.items ?? [],
     page,
+    pageFilter,
     filter,
     pageNumber,
     isLoading,

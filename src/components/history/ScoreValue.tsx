@@ -1,4 +1,4 @@
-import { MAX_SCORE, scoreTone, type ScoreTone } from '@/constants/history'
+import { MAX_SCORE, SCORE_FILL_CLASS, scoreTone, type ScoreTone } from '@/constants/history'
 import { cn } from '@/utils/cn'
 import { formatScore } from '@/utils/format'
 
@@ -7,12 +7,6 @@ const TEXT_CLASS: Record<ScoreTone, string> = {
   success: 'text-success-700',
   warning: 'text-warning-700',
   danger: 'text-danger-700',
-}
-
-const BAR_CLASS: Record<ScoreTone, string> = {
-  success: 'bg-success-600',
-  warning: 'bg-warning-600',
-  danger: 'bg-danger-600',
 }
 
 export interface ScoreValueProps {
@@ -65,7 +59,7 @@ export function ScoreValue({ score, size = 'sm', showBar = false, className }: S
           )}
         >
           <div
-            className={cn('h-full rounded-full', BAR_CLASS[tone])}
+            className={cn('h-full rounded-full', SCORE_FILL_CLASS[tone])}
             style={{ width: `${percent}%` }}
           />
         </div>
